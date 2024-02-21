@@ -167,26 +167,6 @@ int tac5x1x_remove(struct device *dev);
 
 /* TAC5X1X_PLLPR */
 
-/* TAC5X1X_NDAC */
-#define tac5X1X_NDACEN			BIT(7)
-#define tac5X1X_NDAC_MASK		GENMASK(6, 0)
-
-/* TAC5X1X_MDAC */
-#define TAC5X1X_MDACEN			BIT(7)
-#define TAC5X1X_MDAC_MASK		GENMASK(6, 0)
-
-/* TAC5X1X_NADC */
-#define TAC5X1X_NADCEN			BIT(7)
-#define TAC5X1X_NADC_MASK		GENMASK(6, 0)
-
-/* TAC5X1X_MADC */
-#define TAC5X1X_MADCEN			BIT(7)
-#define TAC5X1X_MADC_MASK		GENMASK(6, 0)
-
-/* TAC5X1X_BCLKN */
-#define TAC5X1X_BCLKEN			BIT(7)
-#define TAC5X1X_BCLK_MASK		GENMASK(6, 0)
-
 /* TAC5X1X_PASI */
 
 #define TAC5X1X_PASI_FMT_MASK		GENMASK(7, 6)
@@ -216,6 +196,7 @@ int tac5x1x_remove(struct device *dev);
 #define TAC5X1X_PASIRX_OFFSET_MASK	0x1f
 
 /* TAC5X1X_VREF */
+#define TAC5X1X_VREF_SLEEP_EXIT_VREF_EN		0x80
 #define TAC5X1X_VREF_SLEEP_ACTIVE_MASK		0x01
 
 /* TAC5X1X_PWRCFG */

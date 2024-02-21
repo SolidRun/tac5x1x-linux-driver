@@ -21,7 +21,6 @@
 #include <linux/cdev.h>
 #include <linux/slab.h>
 #include <linux/clk.h>
-#include <linux/of_clk.h>
 #include <linux/regulator/consumer.h>
 
 #include <sound/core.h>
@@ -35,38 +34,38 @@
 #include "tac5x1x.h"
 
 enum tac5x1x_type {
-	TAC5X1X = 0,
-	TAC5212,
+	TAC5111 = 0,
 	TAC5112,
 	TAC5211,
-	TAC5111,
-	TAC5412,
+	TAC5212,
+	TAC5311,
+	TAC5312,
 	TAC5411,
-	TAC5312
+	TAC5412,
 };
 
 const struct of_device_id tac5x1x_of_match[] = {
-	{ .compatible = "ti,tac5x1x" },
-	{ .compatible = "ti,tac5212" },
+	{ .compatible = "ti,tac5111" },
 	{ .compatible = "ti,tac5112" },
 	{ .compatible = "ti,tac5211" },
-	{ .compatible = "ti,tac5111" },
-	{ .compatible = "ti,tac5412" },
-	{ .compatible = "ti,tac5411" },
+	{ .compatible = "ti,tac5212" },
+	{ .compatible = "ti,tac5311" },
 	{ .compatible = "ti,tac5312" },
+	{ .compatible = "ti,tac5411" },
+	{ .compatible = "ti,tac5412" },
 	{}
 };
 MODULE_DEVICE_TABLE(of, tac5x1x_of_match);
 
 const struct i2c_device_id tac5x1x_id[] = {
-	{ "tac5x1x", TAC5X1X },
-	{ "tac5212", TAC5212 },
+	{ "tac5111", TAC5111 },
 	{ "tac5112", TAC5112 },
 	{ "tac5211", TAC5211 },
-	{ "tac5111", TAC5111 },
-	{ "tac5412", TAC5412 },
-	{ "tac5411", TAC5411 },
+	{ "tac5212", TAC5212 },
+	{ "tac5311", TAC5311 },
 	{ "tac5312", TAC5312 },
+	{ "tac5411", TAC5411 },
+	{ "tac5412", TAC5412 },
 	{}
 };
 MODULE_DEVICE_TABLE(i2c, tac5x1x_id);
@@ -108,6 +107,7 @@ struct tac5x1x_priv {
 	struct snd_soc_component *component;
 	struct regmap *regmap;
 	struct device *dev;
+	enum tac5x1x_type codec_type;
 	bool pll_setup;
 	int irq;
 	int vref_vg;
@@ -125,66 +125,11 @@ struct tac5x1x_priv {
 	u32 sysclk;
 	struct mutex mutex;
 	// const char *mclk_name;
-	enum tac5x1x_type codec_type;
 	struct snd_soc_jack *jack;
 	struct regulator *supply_avdd;
 	struct regulator *supply_iovdd;
 	struct tac5x1x_setup_gpio *gpio_setup;
 };
-
-#if 0
-static int tac5x1x_adc_event(struct snd_soc_dapm_widget *w,
-			     struct snd_kcontrol *kcontrol, int event)
-{
-	struct snd_soc_component *component = snd_soc_dapm_to_component(w->dapm);
-
-	/*
-	 * Workaround: the datasheet does not mention a required programming
-	 * sequence but experiments show the ADC needs to be reset after each
-	 * capture to avoid audible artifacts.
-	 */
-	switch (event) {
-	case SND_SOC_DAPM_POST_PMU:
-		snd_soc_component_update_bits(component, TAC5X1X_CH_EN, 
-			TAC5X1X_CH_EN_ADC_MASK, TAC5X1X_CH_EN_ADC_MASK);
-		snd_soc_component_update_bits(component, TAC5X1X_PWR_CFG, 
-			TAC5X1X_PWR_CFG_ADC_PDZ, TAC5X1X_PWR_CFG_ADC_PDZ);
-	case SND_SOC_DAPM_POST_PMD:
-		snd_soc_component_update_bits(component, TAC5X1X_PWR_CFG, 
-			TAC5X1X_PWR_CFG_ADC_PDZ, 0);
-		snd_soc_component_update_bits(component, TAC5X1X_CH_EN, 
-			TAC5X1X_CH_EN_ADC_MASK, 0);
-		break;
-	}
-	return 0;
-};
-#endif
-
-static int mic_bias_event(struct snd_soc_dapm_widget *w,
-	struct snd_kcontrol *kcontrol, int event)
-{
-	struct snd_soc_component *component = snd_soc_dapm_to_component(w->dapm);
-
-	switch (event) {
-	case SND_SOC_DAPM_POST_PMU:
-		/* Change Mic Bias Registor */
-		snd_soc_component_update_bits(component, TAC5X1X_PWR_CFG,
-				TAC5X1X_PWR_CFG_MICBIAS,
-				TAC5X1X_PWR_CFG_MICBIAS);
-		dev_info(component->dev, "%s: Mic Bias will be turned ON\n", __func__);
-		break;
-	case SND_SOC_DAPM_PRE_PMD:
-		snd_soc_component_update_bits(component, TAC5X1X_PWR_CFG,
-				TAC5X1X_PWR_CFG_MICBIAS,
-				0);
-		dev_info(component->dev, "%s: Mic Bias will be turned OFF\n",
-				__func__);
-		break;
-	}
-
-	dev_err(component->dev, "%s, go to here, event %d\n", __func__, event);
-	return 0;
-}
 
 static int tac5x1x_set_GPO1_gpio(struct snd_kcontrol *kcontrol,
 	struct snd_ctl_elem_value *ucontrol)
@@ -367,7 +312,9 @@ static const struct snd_kcontrol_new tac5x1x_dapm_adc2_fscale_control[] = {
 
 /* Resistor Selection */
 static const char * const resistor_text[] = {
-	"5 kOhm", "10 kOhm", "40 kOhm",
+	"5 kOhm (For tac51xx/52xx)",
+	"10 kOhm (For tac51xx/52xx)",
+	"40 kOhm (For tac51xx/52xx)",
 };
 static SOC_ENUM_SINGLE_DECL(adc1_resistor_enum, TAC5X1X_ADCCH1C0, 4,
 			    resistor_text);
@@ -389,10 +336,6 @@ static const char * const pdmclk_text[] = {
 
 static SOC_ENUM_SINGLE_DECL(pdmclk_select_enum, TAC5X1X_CNTCLK0, 6,
 			    pdmclk_text);
-
-static const struct snd_kcontrol_new pdmclk_div_controls[] = {
-	SOC_DAPM_ENUM("PDM Clk Divider Select", pdmclk_select_enum),
-};
 
 /* Digital Volume control. From -80 to 47 dB in 0.5 dB steps */
 static DECLARE_TLV_DB_SCALE(record_dig_vol_tlv, -8000, 50, 0);//mute设成多少？;
@@ -448,10 +391,47 @@ static const struct snd_kcontrol_new tac5x1x_dapm_out2_source_control[] = {
 	SOC_DAPM_ENUM("OUT2X MUX", tac5x1x_out2_source_enum),
 };
 
+static const char * const tac5x1x_wideband_text[] = {
+	"Audio BW 24-kHz",
+	"Wide BW 96-kHz",
+};
+
+static SOC_ENUM_SINGLE_DECL(tac5x1x_adc1_wideband_enum,
+			TAC5X1X_ADCCH1C0, 0,
+			tac5x1x_wideband_text);
+static SOC_ENUM_SINGLE_DECL(tac5x1x_adc2_wideband_enum,
+			TAC5X1X_ADCCH2C0, 0,
+			tac5x1x_wideband_text);
+
+static const struct snd_kcontrol_new tac5x1x_dapm_adc1_wideband_control[] = {
+	SOC_DAPM_ENUM("ADC1 BW", tac5x1x_adc1_wideband_enum),
+};
+
+static const struct snd_kcontrol_new tac5x1x_dapm_adc2_wideband_control[] = {
+	SOC_DAPM_ENUM("ADC2 BW", tac5x1x_adc2_wideband_enum),
+};
+
+static SOC_ENUM_SINGLE_DECL(tac5x1x_dac1_wideband_enum,
+			TAC5X1X_OUT1CFG1, 0,
+			tac5x1x_wideband_text);
+static SOC_ENUM_SINGLE_DECL(tac5x1x_dac2_wideband_enum,
+			TAC5X1X_OUT2CFG1, 0,
+			tac5x1x_wideband_text);
+
+static const struct snd_kcontrol_new tac5x1x_dapm_dac1_wideband_control[] = {
+	SOC_DAPM_ENUM("DAC1 BW", tac5x1x_dac1_wideband_enum),
+};
+
+static const struct snd_kcontrol_new tac5x1x_dapm_dac2_wideband_control[] = {
+	SOC_DAPM_ENUM("DAC2 BW", tac5x1x_dac2_wideband_enum),
+};
+
 /* Output Drive Selection */
 static const char * const tac5x1x_output_driver_text[] = {
 	"Line-out",
 	"Headphone",
+	"4 ohm",
+	"FD Receiver/Debug",
 };
 
 static SOC_ENUM_SINGLE_DECL(out1p_driver_enum,
@@ -484,15 +464,6 @@ static SOC_ENUM_SINGLE_DECL(decimation_filter_record_enum, TAC5X1X_DSP0, 6,
 static SOC_ENUM_SINGLE_DECL(decimation_filter_playback_enum, TAC5X1X_DSP1, 6,
 			    decimation_filter_text);
 
-static const struct snd_kcontrol_new decimation_filter_record_controls[] = {
-	SOC_DAPM_ENUM("Record D Filter",
-		decimation_filter_record_enum),
-};
-
-static const struct snd_kcontrol_new decimation_filter_playback_controls[] = {
-	SOC_DAPM_ENUM("Playback D Filter",
-		decimation_filter_playback_enum),
-};
 #if 0
 static const char * const lo_cm_text[] = {
 	"Full Chip", "1.65V",
@@ -558,55 +529,79 @@ static const struct snd_kcontrol_new tac5x1x_snd_controls[] = {
 	SOC_DOUBLE_R_TLV("OUT1 Analog Level Playback Volume", TAC5X1X_OUT1CFG1,
 		TAC5X1X_OUT1CFG2, 3, 6, 1,
 		playback_Analog_level_tlv),
+
+	SOC_ENUM("OUT1 Playback Switch", out1p_en_enum),
+	// SOC_ENUM("OUT1M Playback Switch", out1m_en_enum),
+
+	SOC_ENUM("Playback Decimation Filter Playback Switch",
+		decimation_filter_playback_enum),
+
+	SOC_DOUBLE_R_TLV("DAC1 Digital Playback Volume", TAC5X1X_DACCH1A0,
+			TAC5X1X_DACCH1B0, 0, 0xff, 0, dac_dig_vol_tlv),
+
+	SOC_DOUBLE_R_TLV("DAC1 Gain Calibration Playback Volume", TAC5X1X_DACCH1A1,
+			TAC5X1X_DACCH1B1, 4, 0xf, 0, playback_gain_cali_tlv),
+
+#endif
+
+	SOC_ENUM("ADC1 Capture Switch", in_ch1_en_enum),
+	SOC_ENUM("Record Decimation Filter Capture Switch",
+		decimation_filter_record_enum),
+
+	SOC_SINGLE_TLV("ADC1 Digital Capture Volume", TAC5X1X_ADCCH1C2,
+			0, 0xff, 0, record_dig_vol_tlv),
+
+	SOC_SINGLE_TLV("ADC1 Fine Capture Volume", TAC5X1X_ADCCH1C3,
+			0, 0xff, 0, record_gain_cali_tlv),
+
+	SOC_SINGLE_RANGE("ADC1 Phase Capture Volume", TAC5X1X_ADCCH1C4,
+			2, 0, 63, 0),
+
+	SOC_ENUM("PDM Clk Divider Capture Switch", pdmclk_select_enum),
+
+};
+
+static const struct snd_kcontrol_new tac5x12_snd_controls[] = {
 	SOC_DOUBLE_R_TLV("OUT2 Analog Level Playback Volume", TAC5X1X_OUT2CFG1,
 		TAC5X1X_OUT2CFG2, 3, 6, 1,
 		playback_Analog_level_tlv),
 
-	SOC_ENUM("OUT1P Playback Switch", out1p_en_enum),
-	SOC_ENUM("OUT1M Playback Switch", out1m_en_enum),
-	SOC_ENUM("OUT2P Playback Switch", out2p_en_enum),
-	SOC_ENUM("OUT2M Playback Switch", out2m_en_enum),
+	SOC_ENUM("OUT2 Playback Switch", out2p_en_enum),
+	// SOC_ENUM("OUT2M Playback Switch", out2m_en_enum),
 
-	SOC_DOUBLE_R_TLV("DAC1 Digital Playback Volume", TAC5X1X_DACCH1A0,
-			TAC5X1X_DACCH1B0, 0, 0xff, 0, dac_dig_vol_tlv),
 	SOC_DOUBLE_R_TLV("DAC2 Digital Playback Volume", TAC5X1X_DACCH2A0,
 			TAC5X1X_DACCH2B0, 0, 0xff, 0, dac_dig_vol_tlv),
 
-	SOC_DOUBLE_R_TLV("DAC1 Gain Calibration Playback Volume", TAC5X1X_DACCH1A1,
-			TAC5X1X_DACCH1B1, 4, 0xf, 0, playback_gain_cali_tlv),
 	SOC_DOUBLE_R_TLV("DAC2 Gain Calibration Playback Volume", TAC5X1X_DACCH2A0,
 			TAC5X1X_DACCH2B0, 4, 0xf, 0, playback_gain_cali_tlv),
 
-	// SOC_ENUM("LO Playback Common Mode Switch", lo_cm_enum),
-#endif
-
-	SOC_ENUM("ADC1 Capture Switch", in_ch1_en_enum),
 	SOC_ENUM("ADC2 Capture Switch", in_ch2_en_enum),
+
+	SOC_SINGLE_TLV("ADC2 Digital Capture Volume", TAC5X1X_ADCCH2C2,
+			0, 0xff, 0, record_dig_vol_tlv),
+
+	SOC_SINGLE_TLV("ADC2 Fine Capture Volume", TAC5X1X_ADCCH2C3,
+			0, 0xff, 0, record_gain_cali_tlv),
+
+	SOC_SINGLE_RANGE("ADC2 Phase Capture Volume", TAC5X1X_ADCCH2C4,
+			2, 0, 63, 0),
+};
+
+static const struct snd_kcontrol_new tac5x1x_ext_pdm_snd_controls[] = {
+
 	SOC_ENUM("ADC3 Capture Switch", in_ch3_en_enum),
 	SOC_ENUM("ADC4 Capture Switch", in_ch4_en_enum),
 
-	SOC_SINGLE_TLV("ADC1 Digital Capture Volume", TAC5X1X_ADCCH1C2,
-			0, 0xff, 0, record_dig_vol_tlv),
-	SOC_SINGLE_TLV("ADC2 Digital Capture Volume", TAC5X1X_ADCCH2C2,
-			0, 0xff, 0, record_dig_vol_tlv),
 	SOC_SINGLE_TLV("ADC3 Digital Capture Volume", TAC5X1X_ADCCH3C2,
 			0, 0xff, 0, record_dig_vol_tlv),
 	SOC_SINGLE_TLV("ADC4 Digital Capture Volume", TAC5X1X_ADCCH4C2,
 			0, 0xff, 0, record_dig_vol_tlv),
 
-	SOC_SINGLE_TLV("ADC1 Fine Capture Volume", TAC5X1X_ADCCH1C3,
-			0, 0xff, 0, record_gain_cali_tlv),
-	SOC_SINGLE_TLV("ADC2 Fine Capture Volume", TAC5X1X_ADCCH2C3,
-			0, 0xff, 0, record_gain_cali_tlv),
 	SOC_SINGLE_TLV("ADC3 Fine Capture Volume", TAC5X1X_ADCCH3C3,
 			0, 0xff, 0, record_gain_cali_tlv),
 	SOC_SINGLE_TLV("ADC4 Fine Capture Volume", TAC5X1X_ADCCH4C3,
 			0, 0xff, 0, record_gain_cali_tlv),
 
-	SOC_SINGLE_RANGE("ADC1 Phase Capture Volume", TAC5X1X_ADCCH1C4,
-			2, 0, 63, 0),
-	SOC_SINGLE_RANGE("ADC2 Phase Capture Volume", TAC5X1X_ADCCH2C4,
-			2, 0, 63, 0),
 	SOC_SINGLE_RANGE("ADC3 Phase Capture Volume", TAC5X1X_ADCCH3C4,
 			2, 0, 63, 0),
 	SOC_SINGLE_RANGE("ADC4 Phase Capture Volume", TAC5X1X_ADCCH4C4,
@@ -618,229 +613,191 @@ static const struct snd_soc_dapm_widget tac5x1x_dapm_widgets[] = {
 #if 1
 	/* DACs */
 
-	SND_SOC_DAPM_AIF_IN("ASI IN", "ASI Playback", 0, SND_SOC_NOPM, 0, 0),
+	SND_SOC_DAPM_AIF_IN("ASI IN1", "ASI Playback", 0, SND_SOC_NOPM, 0, 0),
 
 	SND_SOC_DAPM_OUTPUT("OUT1"),
-	SND_SOC_DAPM_OUTPUT("OUT2"),
-	// SND_SOC_DAPM_OUTPUT("OUT2P"),
-	// SND_SOC_DAPM_OUTPUT("OUT2M"),
-
-	SND_SOC_DAPM_PGA("DAC Power", TAC5X1X_PWR_CFG, 6, 0, NULL, 0),
 
 	SND_SOC_DAPM_MUX("OUT1x source", SND_SOC_NOPM, 0, 0,
 			tac5x1x_dapm_out1_source_control),
-	SND_SOC_DAPM_MUX("OUT2x source", SND_SOC_NOPM, 0, 0,
-			tac5x1x_dapm_out2_source_control),
 
 	SND_SOC_DAPM_MUX("OUT1x Driver", SND_SOC_NOPM, 0, 0,
 			tac5x1x_dapm_out1_driver_control),
-	SND_SOC_DAPM_MUX("OUT2x Driver", SND_SOC_NOPM, 0, 0,
-			tac5x1x_dapm_out2_driver_control),
 
-	SND_SOC_DAPM_DAC("Left DAC", "Left Playback", TAC5X1X_CH_EN, 0, 0),
-	SND_SOC_DAPM_DAC("Right DAC", "Right Playback", TAC5X1X_CH_EN, 1, 0),
-
-	// SND_SOC_DAPM_DAC("OUT1P_EN", "OUT1P Playback", TAC5X1X_CH_EN, 3, 0),
-	// SND_SOC_DAPM_DAC("OUT1M_EN", "OUT1M Playback", TAC5X1X_CH_EN, 2, 0),
-	// SND_SOC_DAPM_DAC("OUT2P_EN", "OUT2P Playback", TAC5X1X_CH_EN, 1, 0),
-	// SND_SOC_DAPM_DAC("OUT2M_EN", "OUT2M Playback", TAC5X1X_CH_EN, 0, 0),
+	SND_SOC_DAPM_DAC("Left DAC", "Left Playback", TAC5X1X_CH_EN, 3, 0),
 
 	SND_SOC_DAPM_SWITCH("ASI_RX_CH1_EN", SND_SOC_NOPM, 0, 0,
 		&rx_ch1_asi_switch),
-	SND_SOC_DAPM_SWITCH("ASI_RX_CH2_EN", SND_SOC_NOPM, 0, 0,
-		&rx_ch2_asi_switch),
-	// SND_SOC_DAPM_SWITCH("ASI_RX_CH3_EN", SND_SOC_NOPM, 0, 0,
-	// 	&rx_ch3_asi_switch),
-	// SND_SOC_DAPM_SWITCH("ASI_RX_CH4_EN", SND_SOC_NOPM, 0, 0,
-	// 	&rx_ch4_asi_switch),
-
-	SND_SOC_DAPM_MUX("Playback Decimation Filter", SND_SOC_NOPM, 0, 0,
-			decimation_filter_playback_controls),
-
 #endif
 
 #if 1
 	/* ADC */
 	SND_SOC_DAPM_INPUT("IN1"),
-	SND_SOC_DAPM_INPUT("IN2"),
-	SND_SOC_DAPM_INPUT("IN3"),
-	SND_SOC_DAPM_INPUT("IN4"),
 
 	SND_SOC_DAPM_MUX("IN1 Source Mux", SND_SOC_NOPM, 0, 0,
 			tac5x1x_dapm_in1_source_control),
-	SND_SOC_DAPM_MUX("IN2 Source Mux", SND_SOC_NOPM, 0, 0,
-			tac5x1x_dapm_in2_source_control),
 
 	SND_SOC_DAPM_MUX("ADC1 Full-Scale", SND_SOC_NOPM, 0, 0,
 			tac5x1x_dapm_adc1_fscale_control),
-	SND_SOC_DAPM_MUX("ADC2 Full-Scale", SND_SOC_NOPM, 0, 0,
-			tac5x1x_dapm_adc2_fscale_control),
-
-	SND_SOC_DAPM_PGA("ADC Power", TAC5X1X_PWR_CFG, 7, 0, NULL, 0),
-	SND_SOC_DAPM_MICBIAS("Mic Bias", TAC5X1X_PWR_CFG, 5, 0),
 
 	SND_SOC_DAPM_ADC("CH1_ADC_EN", "CH1 Capture", TAC5X1X_CH_EN, 7, 0),
-	SND_SOC_DAPM_ADC("CH2_ADC_EN", "CH2 Capture", TAC5X1X_CH_EN, 6, 0),
-	SND_SOC_DAPM_ADC("CH3_ADC_EN", "CH3 Capture", TAC5X1X_CH_EN, 5, 0),
-	SND_SOC_DAPM_ADC("CH4_ADC_EN", "CH4 Capture", TAC5X1X_CH_EN, 4, 0),
 
 	SND_SOC_DAPM_SWITCH("ASI_TX_CH1_EN", SND_SOC_NOPM, 0, 0, &tx_ch1_asi_switch),
-	SND_SOC_DAPM_SWITCH("ASI_TX_CH2_EN", SND_SOC_NOPM, 0, 0, &tx_ch2_asi_switch),
-	// SND_SOC_DAPM_SWITCH("ASI_TX_CH3_EN", SND_SOC_NOPM, 0, 0, &tx_ch3_asi_switch),
-	// SND_SOC_DAPM_SWITCH("ASI_TX_CH4_EN", SND_SOC_NOPM, 0, 0, &tx_ch4_asi_switch),
-
-	SND_SOC_DAPM_AIF_OUT("AIF OUT", "ASI Capture", 0, SND_SOC_NOPM, 0, 0),
 
 	SND_SOC_DAPM_MUX("ADC1 Analog Mic Resistor", SND_SOC_NOPM, 0, 0,
 			adc1_resistor_controls),
+
+	SND_SOC_DAPM_MICBIAS("Mic Bias", TAC5X1X_PWR_CFG, 5, 0),
+#endif
+};
+
+static const struct snd_soc_dapm_widget tac5x12_dapm_widgets[] = {
+
+#if 1
+	/* DACs */
+	SND_SOC_DAPM_OUTPUT("OUT2"),
+	SND_SOC_DAPM_AIF_IN("ASI IN2", "ASI Playback", 0, SND_SOC_NOPM, 0, 0),
+
+	SND_SOC_DAPM_MUX("OUT2x source", SND_SOC_NOPM, 0, 0,
+			tac5x1x_dapm_out2_source_control),
+
+	SND_SOC_DAPM_MUX("OUT2x Driver", SND_SOC_NOPM, 0, 0,
+			tac5x1x_dapm_out2_driver_control),
+
+	SND_SOC_DAPM_DAC("Right DAC", "Right Playback", TAC5X1X_CH_EN, 2, 0),
+
+	SND_SOC_DAPM_SWITCH("ASI_RX_CH2_EN", SND_SOC_NOPM, 0, 0,
+		&rx_ch2_asi_switch),
+#endif
+
+#if 1
+	/* ADC */
+	SND_SOC_DAPM_INPUT("IN2"),
+
+	SND_SOC_DAPM_MUX("IN2 Source Mux", SND_SOC_NOPM, 0, 0,
+			tac5x1x_dapm_in2_source_control),
+
+	SND_SOC_DAPM_MUX("ADC2 Full-Scale", SND_SOC_NOPM, 0, 0,
+			tac5x1x_dapm_adc2_fscale_control),
+
+	SND_SOC_DAPM_ADC("CH2_ADC_EN", "CH2 Capture", TAC5X1X_CH_EN, 6, 0),
+
+	SND_SOC_DAPM_SWITCH("ASI_TX_CH2_EN", SND_SOC_NOPM, 0, 0, &tx_ch2_asi_switch),
+
 	SND_SOC_DAPM_MUX("ADC2 Analog Mic Resistor", SND_SOC_NOPM, 0, 0,
 			adc2_resistor_controls),
 
-	// SND_SOC_DAPM_MUX("PDM Clk Div Select", SND_SOC_NOPM, 0, 0,
-	// 		pdmclk_div_controls),
-
-	SND_SOC_DAPM_MUX("Record Decimation Filter", SND_SOC_NOPM, 0, 0,
-			decimation_filter_record_controls),
-
 #endif
+};
+
+static const struct snd_soc_dapm_widget tac5x1x_dapm_ext_pdm_widgets[] = {
+	/* PDM */
+	SND_SOC_DAPM_INPUT("IN3"),
+	SND_SOC_DAPM_INPUT("IN4"),
+
+	SND_SOC_DAPM_ADC("CH3_ADC_EN", "CH3 Capture", TAC5X1X_CH_EN, 5, 0),
+	SND_SOC_DAPM_ADC("CH4_ADC_EN", "CH4 Capture", TAC5X1X_CH_EN, 4, 0),
+
+	SND_SOC_DAPM_SWITCH("ASI_TX_CH3_EN", SND_SOC_NOPM, 0, 0, &tx_ch3_asi_switch),
+	SND_SOC_DAPM_SWITCH("ASI_TX_CH4_EN", SND_SOC_NOPM, 0, 0, &tx_ch4_asi_switch),
+
+};
+
+static const struct snd_soc_dapm_widget tac5x1x_common_dapm_widgets[] = {
+
+	SND_SOC_DAPM_PGA("DAC Power", TAC5X1X_PWR_CFG, 6, 0, NULL, 0),
+
+	SND_SOC_DAPM_PGA("ADC Power", TAC5X1X_PWR_CFG, 7, 0, NULL, 0),
+
+	SND_SOC_DAPM_AIF_OUT("AIF OUT", "ASI Capture", 0, SND_SOC_NOPM, 0, 0),
+
 };
 
 static const struct snd_soc_dapm_route tac5x1x_dapm_routes[] = {
 	/* Left Output */
 	/* Right Output */
 
-	{"ASI_RX_CH1_EN", "Switch", "Left DAC"},
-	{"ASI_RX_CH1_EN", "Switch", "Right DAC"},
+	{"ASI_RX_CH1_EN", "Switch", "ASI IN1"},
 
 	{"OUT1x source", "DAC + Analog Bypass Mix", "ASI_RX_CH1_EN"},
-	{"OUT2x source", "DAC + Analog Bypass Mix", "ASI_RX_CH2_EN"},
 
 	{"OUT1x source", "DAC -> OUTxP, INxP -> OUTxM", "ASI_RX_CH1_EN"},
-	{"OUT2x source", "DAC -> OUTxP, INxP -> OUTxM", "ASI_RX_CH2_EN"},
 
 	{"OUT1x source", "INxM -> OUTxP, DAC -> OUTxM", "ASI_RX_CH1_EN"},
-	{"OUT2x source", "INxM -> OUTxP, DAC -> OUTxM", "ASI_RX_CH2_EN"},
 
 	{"OUT1x Driver", "Line-out", "OUT1x source"},
-	{"OUT2x Driver", "Line-out", "OUT2x source"},
 	{"OUT1x Driver", "Headphone", "OUT1x source"},
-	{"OUT2x Driver", "Headphone", "OUT2x source"},
 
-	{"OUT1", NULL, "OUT1x Driver"},
-	{"OUT2", NULL, "OUT1x Driver"},
-	{"OUT1", NULL, "OUT2x Driver"},
-	{"OUT2", NULL, "OUT2x Driver"},
+	{"Left DAC", NULL, "OUT1x Driver"},
+	{"DAC Power", NULL, "Left DAC"},
 
-	{"DAC Power", NULL, "ASI IN"},
+	{"OUT1", NULL, "DAC Power"},
 
-	{"Playback Decimation Filter", "Linear Phase", "DAC Power"},
-	{"Playback Decimation Filter", "Low Latency", "DAC Power"},
-	{"Playback Decimation Filter", "Ultra-low Latency", "DAC Power"},
-
-#if 0
-	{"OUT1P", NULL, "OUT1P_EN"},
-	{"OUT1M", NULL, "OUT1M_EN"},
-	{"OUT2P", NULL, "OUT2P_EN"},
-	{"OUT2M", NULL, "OUT2M_EN"},
-
-	{"DAC Power", NULL, "OUT1P_EN"},
-	{"DAC Power", NULL, "OUT1M_EN"},
-	{"DAC Power", NULL, "OUT2P_EN"},
-	{"DAC Power", NULL, "OUT2M_EN"},
-
-	{"Playback Decimation Filter", "Linear Phase", "OUT1P_EN"},
-	{"Playback Decimation Filter", "Low Latency", "OUT1P_EN"},
-	{"Playback Decimation Filter", "Ultra-low Latency", "OUT1P_EN"},
-
-	{"OUT1P_EN", NULL, "OUT1x Driver"},
-	{"OUT1M_EN", NULL, "OUT1x Driver"},
-	{"OUT2P_EN", NULL, "OUT2x Driver"},
-	{"OUT2M_EN", NULL, "OUT2x Driver"},
-
-	{"OUT1x Driver", "Line-out", "OUT1x source"},
-	{"OUT2x Driver", "Line-out", "OUT2x source"},
-	{"OUT1x Driver", "Headphone", "OUT1x source"},
-	{"OUT2x Driver", "Headphone", "OUT2x source"},
-
-	{"OUT1x source", "Analog Bypass", "IN1"},
-	{"OUT1x source", "Analog Bypass", "IN2"},
-	{"OUT2x source", "Analog Bypass", "IN3"},
-	{"OUT2x source", "Analog Bypass", "IN4"},
-
-	{"OUT1x source", "DAC + Analog Bypass Mix", "ASI_RX_CH1_EN"},
-	{"OUT1x source", "DAC + Analog Bypass Mix", "IN1"},
-	{"OUT2x source", "DAC + Analog Bypass Mix", "ASI_RX_CH2_EN"},
-	{"OUT2x source", "DAC + Analog Bypass Mix", "IN2"},
-
-	{"OUT1x source", "DAC -> OUTxP, INxP -> OUTxM", "ASI_RX_CH1_EN"},
-	{"OUT1x source", "DAC -> OUTxP, INxP -> OUTxM", "IN1"},
-	{"OUT2x source", "DAC -> OUTxP, INxP -> OUTxM", "ASI_RX_CH2_EN"},
-	{"OUT2x source", "DAC -> OUTxP, INxP -> OUTxM", "IN2"},
-
-	{"OUT1x source", "INxM -> OUTxP, DAC -> OUTxM", "IN1"},
-	{"OUT1x source", "INxM -> OUTxP, DAC -> OUTxM", "ASI_RX_CH1_EN"},
-	{"OUT2x source", "INxM -> OUTxP, DAC -> OUTxM", "IN2"},
-	{"OUT2x source", "INxM -> OUTxP, DAC -> OUTxM", "ASI_RX_CH2_EN"},
-
-	{"OUT1x source", "DAC Input", "ASI_RX_CH1_EN"},
-	{"OUT2x source", "DAC Input", "ASI_RX_CH2_EN"},
-	// {"OUT2x source", "DAC Input", "ASI_RX_CH3_EN"},
-	// {"OUT2x source", "DAC Input", "ASI_RX_CH4_EN"},
-
-	{"ASI_RX_CH1_EN", "Switch", "ASI"},
-	{"ASI_RX_CH2_EN", "Switch", "ASI"},
-	{"ASI_RX_CH3_EN", "Switch", "ASI"},
-	{"ASI_RX_CH4_EN", "Switch", "ASI"},
-
-#endif
-
-#if 0
-	{"PDM Clk Div Select", "2.8224 MHz or 3.072 MHz", "Record Decimation Filter"},
-	{"PDM Clk Div Select", "1.4112 MHz or 1.536 MHz", "Record Decimation Filter"},
-	{"PDM Clk Div Select", "705.6 kHz or 768 kHz", "Record Decimation Filter"},
-	{"PDM Clk Div Select", "5.6448 MHz or 6.144 MHz", "Record Decimation Filter"},
-
-	/* Mic input */
-
-#endif
-#if 1
 	{"ASI_TX_CH1_EN", "Switch", "IN1"},
-	{"ASI_TX_CH2_EN", "Switch", "IN2"},
 
 	{"IN1 Source Mux", "Analog", "ASI_TX_CH1_EN"},
-	{"IN2 Source Mux", "Analog", "ASI_TX_CH1_EN"},
-
-	{"IN1 Source Mux", "PDM", "ASI_TX_CH2_EN"},
-	{"IN2 Source Mux", "PDM", "ASI_TX_CH2_EN"},
+	{"IN1 Source Mux", "PDM", "ASI_TX_CH1_EN"},
 
 	{"CH1_ADC_EN", NULL, "IN1 Source Mux"},
-	{"CH2_ADC_EN", NULL, "IN2 Source Mux"},
 
-	{"ADC1 Analog Mic Resistor", "5 kOhm", "CH1_ADC_EN"},
-	{"ADC1 Analog Mic Resistor", "10 kOhm", "CH1_ADC_EN"},
-	{"ADC1 Analog Mic Resistor", "40 kOhm", "CH1_ADC_EN"},
-
-	{"ADC2 Analog Mic Resistor", "5 kOhm", "CH2_ADC_EN"},
-	{"ADC2 Analog Mic Resistor", "10 kOhm", "CH2_ADC_EN"},
-	{"ADC2 Analog Mic Resistor", "40 kOhm", "CH2_ADC_EN"},
+	{"ADC1 Analog Mic Resistor", "5 kOhm (For tac51xx/52xx)", "CH1_ADC_EN"},
+	{"ADC1 Analog Mic Resistor", "10 kOhm (For tac51xx/52xx)", "CH1_ADC_EN"},
+	{"ADC1 Analog Mic Resistor", "40 kOhm (For tac51xx/52xx)", "CH1_ADC_EN"},
 
 	{"ADC1 Full-Scale", "1/2/5-VRMS", "ADC1 Analog Mic Resistor"},
 	{"ADC1 Full-Scale", "2/4/10-VRMS", "ADC1 Analog Mic Resistor"},
 
+	{"Mic Bias", NULL, "ADC1 Full-Scale"},
+
+};
+
+static const struct snd_soc_dapm_route tac5x12_dapm_routes[] = {
+	/* Left Output */
+	/* Right Output */
+
+	{"ASI_RX_CH2_EN", "Switch", "ASI IN2"},
+
+	{"OUT2x source", "DAC + Analog Bypass Mix", "ASI_RX_CH1_EN"},
+
+	{"OUT2x source", "DAC -> OUTxP, INxP -> OUTxM", "ASI_RX_CH1_EN"},
+
+	{"OUT2x source", "INxM -> OUTxP, DAC -> OUTxM", "ASI_RX_CH1_EN"},
+
+	{"OUT2x Driver", "Line-out", "OUT1x source"},
+	{"OUT2x Driver", "Headphone", "OUT1x source"},
+
+	{"Right DAC", NULL, "OUT2x Driver"},
+
+	{"OUT2", NULL, "Right DAC"},
+
+	{"ASI_TX_CH2_EN", "Switch", "IN2"},
+
+	{"IN2 Source Mux", "Analog", "ASI_TX_CH2_EN"},
+
+	{"IN2 Source Mux", "PDM", "ASI_TX_CH2_EN"},
+
+	{"CH2_ADC_EN", NULL, "IN2 Source Mux"},
+
+	{"ADC2 Analog Mic Resistor", "5 kOhm (For tac51xx/52xx)", "CH2_ADC_EN"},
+	{"ADC2 Analog Mic Resistor", "10 kOhm (For tac51xx/52xx)", "CH2_ADC_EN"},
+	{"ADC2 Analog Mic Resistor", "40 kOhm (For tac51xx/52xx)", "CH2_ADC_EN"},
+
 	{"ADC2 Full-Scale", "1/2/5-VRMS", "ADC2 Analog Mic Resistor"},
 	{"ADC2 Full-Scale", "2/4/10-VRMS", "ADC2 Analog Mic Resistor"},
 
-	{"Mic Bias", NULL, "ADC1 Full-Scale"},
 	{"Mic Bias", NULL, "ADC2 Full-Scale"},
+};
 
-	{"Record Decimation Filter", "Linear Phase", "Mic Bias"},
-	{"Record Decimation Filter", "Low Latency", "Mic Bias"},
-	{"Record Decimation Filter", "Ultra-low Latency", "Mic Bias"},
+static const struct snd_soc_dapm_route tac5x1x_dapm_ext_pdm_routes[] = {
+	{"ASI_TX_CH3_EN", "Switch", "IN3"},
+	{"ASI_TX_CH4_EN", "Switch", "IN4"},
+};
 
-	{"ADC Power", NULL, "Record Decimation Filter"},
+
+static const struct snd_soc_dapm_route tac5x1x_common_dapm_routes[] = {
+
+	{"ADC Power", NULL, "Mic Bias"},
 	{"AIF OUT", NULL, "ADC Power"},
 
-#endif
 };
 
 static const struct reg_default tac5x1x_reg_defaults[] = {
@@ -850,6 +807,11 @@ static const struct reg_default tac5x1x_reg_defaults[] = {
 	{TAC5X1X_ADCCH2C0, 0x04},
 	{TAC5X1X_OUT1CFG0, 0x20},
 	{TAC5X1X_OUT2CFG0, 0x20},
+	{TAC5X1X_CH_EN, 0x00},
+	{TAC5X1X_PASITXCH1, 0x00},
+	{TAC5X1X_PASITXCH2, 0x01},
+	{TAC5X1X_PASIRXCH1, 0x00},
+	{TAC5X1X_PASIRXCH2, 0x01},
 };
 
 static int tac5x1x_pwr_ctrl(struct snd_soc_component *component, bool power_state)
@@ -867,13 +829,7 @@ static int tac5x1x_pwr_ctrl(struct snd_soc_component *component, bool power_stat
 		snd_soc_component_update_bits(component, TAC5X1X_VREFCFG,
 				TAC5X1X_VREFCFG_VREF_FSCALE_MASK,
 				tac5x1x->vref_vg);
-		
-		// if (tac5x1x->adc_en)
-		// 	pwr_ctrl |= TAC5X1X_PWR_CFG_ADC_PDZ;
-		// if (tac5x1x->dac_en)
-		// 	pwr_ctrl |= TAC5X1X_PWR_CFG_DAC_PDZ;
-		// if (tac5x1x->micbias_en)
-		// 	pwr_ctrl |= TAC5X1X_PWR_CFG_MICBIAS;
+
 		if (tac5x1x->uad_en)
 			pwr_ctrl |= TAC5X1X_PWR_CFG_UAD_EN;
 		if (tac5x1x->vad_en)
@@ -886,7 +842,7 @@ static int tac5x1x_pwr_ctrl(struct snd_soc_component *component, bool power_stat
 	}
 
 	ret = snd_soc_component_update_bits(component, TAC5X1X_VREF,
-		TAC5X1X_VREF_SLEEP_ACTIVE_MASK,
+		TAC5X1X_VREF_SLEEP_EXIT_VREF_EN | TAC5X1X_VREF_SLEEP_ACTIVE_MASK,
 		active_ctrl);
 	if (ret < 0) {
 		dev_err(tac5x1x->dev, "%s, device active or sleep failed!/n", __func__);
@@ -895,7 +851,8 @@ static int tac5x1x_pwr_ctrl(struct snd_soc_component *component, bool power_stat
 
 	ret = snd_soc_component_update_bits(component, TAC5X1X_PWR_CFG,
 		TAC5X1X_PWR_CFG_UAD_EN |
-		TAC5X1X_PWR_CFG_UAG_EN | TAC5X1X_PWR_CFG_VAD_EN,
+		TAC5X1X_PWR_CFG_UAG_EN |
+		TAC5X1X_PWR_CFG_VAD_EN,
 		pwr_ctrl);
 	if (ret < 0)
 		dev_err(tac5x1x->dev, "%s, Power control set failed!/n", __func__);
@@ -1040,9 +997,6 @@ static int tac5x1x_hw_params(struct snd_pcm_substream *substream,
 		tac5x1x_setup_clocks(component, params_rate(params),
 			     params_channels(params),
 			     params_physical_width(params));
-
-	tac5x1x->adc_en = 1;
-	tac5x1x->dac_en = 1;
 
 	tac5x1x_pwr_ctrl(component, true);
 
@@ -1203,11 +1157,72 @@ out:
 
 static int tac5x1x_add_controls(struct snd_soc_component *component)
 {
+	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
+	int ret;
+	
+	switch (tac5x1x->codec_type)
+	{
+	case TAC5111:
+	case TAC5211:
+	case TAC5311:
+	case TAC5411:
+		break;
+	case TAC5112:
+	case TAC5212:
+	case TAC5312:
+	case TAC5412:
+		ret = snd_soc_add_component_controls(
+			component, tac5x12_snd_controls,
+			ARRAY_SIZE(tac5x12_snd_controls));
+		if (ret)
+			return ret;
+		break;
+	default:
+		break;
+	}	
+
 	return 0;
 }
 
 static int tac5x1x_add_widgets(struct snd_soc_component *component)
 {
+	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
+	struct snd_soc_dapm_context *dapm = snd_soc_component_get_dapm(component);
+	int ret;
+
+	switch (tac5x1x->codec_type)
+	{
+	case TAC5111:
+	case TAC5211:
+	case TAC5311:
+	case TAC5411:
+		break;
+	case TAC5112:
+	case TAC5212:
+	case TAC5312:
+	case TAC5412:
+		ret = snd_soc_dapm_new_controls(
+			dapm, tac5x12_dapm_widgets,
+			ARRAY_SIZE(tac5x12_dapm_widgets));
+		if (ret)
+			return ret;
+		ret = snd_soc_dapm_add_routes(dapm, tac5x12_dapm_routes,
+					      ARRAY_SIZE(tac5x12_dapm_routes));
+		if (ret)
+			return ret;
+		break;
+	default:
+		break;
+	}
+	ret = snd_soc_dapm_new_controls(
+		dapm, tac5x1x_common_dapm_widgets,
+		ARRAY_SIZE(tac5x1x_common_dapm_widgets));
+	if (ret)
+		return ret;
+	ret = snd_soc_dapm_add_routes(dapm, tac5x1x_common_dapm_routes,
+						ARRAY_SIZE(tac5x1x_common_dapm_routes));
+	if (ret)
+		return ret;
 	return 0;
 }
 
@@ -1216,13 +1231,13 @@ static int tac5x1x_component_probe(struct snd_soc_component *component)
 	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
 	int ret;
 
-	// ret = tac5x1x_add_controls(component);
-	// if (ret < 0)
-	// 	return ret;
+	ret = tac5x1x_add_controls(component);
+	if (ret < 0)
+		return ret;
 
-	// ret = tac5x1x_add_widgets(component);
-	// if (ret < 0)
-	// 	return ret;
+	ret = tac5x1x_add_widgets(component);
+	if (ret < 0)
+		return ret;
 
 	ret = tac5x1x_reset(component);
 	if (ret < 0) {
@@ -1242,15 +1257,6 @@ static int tac5x1x_component_probe(struct snd_soc_component *component)
 		dev_err(tas_priv->dev, "request_firmware_nowait err:0x%08x\n",
 			ret);
 #endif
-
-	// tac5x1x->dac_dig_vol[0] =
-	// 	snd_soc_component_read(component, TAC5X1X_DACCH1A0);
-	// tac5x1x->dac_dig_vol[1] =
-	// 	snd_soc_component_read(component, TAC5X1X_DACCH1B0);
-	// tac5x1x->dac_dig_vol[2] =
-	// 	snd_soc_component_read(component, TAC5X1X_DACCH2A0);
-	// tac5x1x->dac_dig_vol[3] =
-	// 	snd_soc_component_read(component, TAC5X1X_DACCH2B0);
 
 out:
 	return ret;
@@ -1436,6 +1442,8 @@ int tac5x1x_probe(struct device *dev, struct regmap *regmap)
 		return -ENOMEM;
 
 	tac5x1x->dev = dev;
+	tac5x1x->codec_type = (kernel_ulong_t)dev_get_drvdata(dev);
+
 	dev_set_drvdata(dev, tac5x1x);
 
 	if (np) {

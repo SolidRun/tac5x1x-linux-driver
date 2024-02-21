@@ -23,28 +23,19 @@
 static int tac5x1x_i2c_probe(struct i2c_client *i2c)
 {
 	struct regmap *regmap;
-	const struct i2c_device_id *id;
 	struct regmap_config *config = &tac5x1x_regmap;
-
-	id = i2c_match_id(tac5x1x_id, i2c);
-
-	dev_dbg(&i2c->dev, "## %s: %s codec_type = %d\n", __func__,
-		id->name, (int)id->driver_data);
+	const struct i2c_device_id *id;
 
 	regmap = devm_regmap_init_i2c(i2c, config);
 
-	if (i2c->dev.of_node) {
-		const struct of_device_id *oid;
+	id = i2c_match_id(tac5x1x_id, i2c);
+	dev_set_drvdata(&i2c->dev, (void *)id->driver_data);
 
-		oid = of_match_node(tac5x1x_of_match, i2c->dev.of_node);
-		dev_set_drvdata(&i2c->dev, (void *)oid->data);
-	} else {
-		dev_set_drvdata(&i2c->dev, (void *)id->driver_data);
-	}
+	dev_err(&i2c->dev, "## %s: %s codec_type = %ld\n", __func__,
+		i2c->name, (kernel_ulong_t)dev_get_drvdata(&i2c->dev));
 
 	return tac5x1x_probe(&i2c->dev, regmap);
 }
-
 
 static void tac5x1x_i2c_remove(struct i2c_client *client)
 {
