@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: GPL-2.0-only OR BSD-2-Clause
+# Copyright (C) 2022 Texas Instruments Incorporated
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/sound/ti,tac5x1x.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Texas Instruments TAC5x1x Codec
+
+description: |
+  TAC5x1x are a series of low-power and high performance mono or stereo
+  audio codecs, as well as multiple inputs and outputs programmable in
+  single-ended or fully differential configurations. Device supports both
+  Microphone and Line In input on ADC Channel. DAC Output can be configured
+  for either Line Out or Head Phone Load.
+
+  The serial control bus supports SPI or I2C protocols, while the serial audio
+  data bus is programmable for I2S, left/right-justified, DSP, or TDM modes.
+
+maintainers:
+  - Kevin Lu <kevin-lu@ti.com>
+
+properties:
+  compatible:
+    enum:
+      - ti,tac5111
+      - ti,tac5112
+      - ti,tac5211
+      - ti,tac5212
+      - ti,tac5311
+      - ti,tac5312
+      - ti,tac5411
+      - ti,tac5412
+
+  reg:
+    maxItems: 1
+
+  vref:
+    description: VREF required voltage. If node is omitted then VREF is powered down.
+    $ref: /schemas/types.yaml#/definitions/uint32
+    oneOf:
+      - const: 0
+        description: VREF output is powered to 2.75V.
+      - const: 1
+        description: VREF output is powered to 2.5V.
+      - const: 2
+        description: VREF output is powered to 1.375V.
+
+  micbias-vg:
+    description: MicBias required voltage. If node is omitted then MicBias is powered down.
+    $ref: /schemas/types.yaml#/definitions/uint32
+    oneOf:
+      - const: 0
+        description: MICBIAS output is same as the VREF output
+      - const: 1
+        description: MICBIAS output is 0.5 times the the VREF output
+      - const: 2
+        description: MICBIAS output is same as the AVDD
+
+  avdd-supply:
+    description: Analog DAC voltage.
+
+  iovdd-supply:
+    description: I/O voltage.
+
+  gpios-func:
+    description: GPO1/GPIO1/GPIO2 Functionality
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    enum:
+      - 0 # TAC5X1X_GPIO_DISABLE        - GPIO is Disabled
+      - 1 # TAC5X1X_GPIO_GPI            - General Purpose Input
+      - 2 # ADC3XXX_GPIO_GPO            - General Purpose Output
+      - 3 # TAC5X1X_GPIO_IRQ            - Chip Interrupt
+      - 4 # TAC5X1X_GPIO_PDMCLK         - PDM CLK Output
+      - 5 # TAC5X1X_GPIO_P_DOUT         - Primary ASI DOUT
+      - 6 # TAC5X1X_GPIO_P_DOUT2        - Primary ASI DOUT2
+      - 7 # TAC5X1X_GPIO_S_DOUT         - Secondary ASI DOUT
+      - 8 # TAC5X1X_GPIO_S_DOUT2        - Secondary ASI DOUT2
+      - 9 # TAC5X1X_GPIO_S_BCLK
+      - 10 # TAC5X1X_GPIO_S_FSYNC
+      - 11 # TAC5X1X_GPIO_CLKOUT
+      - 12 # TAC5X1X_GPIO_DOUT_MUX
+      - 13 # TAC5X1X_GPIO_DAISY_OUT
+    default: 0
+    maxItems: 3
+
+  gpi1-func:
+    description: GPI1 Functionality
+    $ref: /schemas/types.yaml#/definitions/uint32
+    enum:
+      - 0 # TAC5X1X_GPIO_DISABLE       - I/O buffers powered down and not used
+      - 1 # TAC5X1X_GPIO_GPI          - General purpose input
+    default: 0
+
+  sound-name-prefix: true
+
+  '#sound-dai-cells':
+    const: 0
+
+  clocks:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+    i2c {
+      #address-cells = <1>;
+      #size-cells = <0>;
+
+      tac5x1x: tac5x1x@50 {
+        compatible = "ti,tac5411";
+        reg = <0x50>;
+        #sound-dai-cells = <0>;
+        vref = <0>;
+        micbias-vg = <2>;
+        avdd-supply = <&vdd_3v3_reg>;
+        iovdd-supply = <&vdd_3v3_reg>;
+        gpios-func = <0>, <0>, <0>;
+        gpi1-func = <0>;
+      };
+    };
+
+...
