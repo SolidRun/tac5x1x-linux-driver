@@ -91,16 +91,10 @@ struct regmap_config tac5x1x_regmap = {
 	.num_ranges = ARRAY_SIZE(tac5x1x_ranges),
 };
 
-static const char * const tac5x1x_supply_names[] = {
-	"AVDD",
-	"IOVDD",
-};
-
-#define tac5x1x_NUM_SUPPLIES ARRAY_SIZE(tac5x1x_supply_names)
-
 struct tac5x1x_setup_gpio {
-	u32 gpio_func[4];
+	int gpio_func[3];
 	int gpio_drv[3];
+	int gpi1_func;
 };
 
 struct tac5x1x_priv {
@@ -953,8 +947,6 @@ static int tac5x1x_hw_params(struct snd_pcm_substream *substream,
 	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
 	int sample_rate = 0;
 	int word_length = 0;
-	int ret;
-	// int dacsetup_reg = 0;
 
 	tac5x1x->pll_setup = false;
 	switch (params_rate(params)) {
@@ -1004,23 +996,6 @@ static int tac5x1x_hw_params(struct snd_pcm_substream *substream,
 	return 0;
 }
 
-#if 0
-static int tac5x1x_dac_mute(struct snd_soc_dai *dai, int mute, int direction)
-{
-	struct snd_soc_component *component = dai->component;
-	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
-	int ret = 0;
-
-	mutex_lock(&tac5x1x->mutex);
-
-	/* todo */
-
-	mutex_unlock(&tac5x1x->mutex);
-
-	return ret;
-}
-#endif
-
 static int tac5x1x_set_bias_level(struct snd_soc_component *component,
 				  enum snd_soc_bias_level level)
 {
@@ -1043,13 +1018,12 @@ static int tac5x1x_set_bias_level(struct snd_soc_component *component,
 			dev_err(tac5x1x->dev, "%s, power down failed!/n", __func__);
 		break;
 	}
-out:
+
 	return ret;
 }
 
 static const struct snd_soc_dai_ops tac5x1x_ops = {
 	.hw_params = tac5x1x_hw_params,
-	// .mute_stream = tac5x1x_dac_mute,
 	.set_fmt = tac5x1x_set_dai_fmt,
 	.set_sysclk = tac5x1x_set_dai_sysclk,
 	.no_capture_mute = 1,
@@ -1124,7 +1098,7 @@ static void tac5x1x_setup_gpios(struct snd_soc_component *component)
 				ARRAY_SIZE(tac5x1x_GPO1));
 	}
 	/* GPI1 */
-	if (tac5x1x->gpio_setup->gpio_func[3]) {
+	if (tac5x1x->gpio_setup->gpi1_func) {
 		snd_soc_component_update_bits(component, TAC5X1X_GPI1,
 			TAC5X1X_GPI1_CFG_MASK, TAC5X1X_GPI1_CFG_MASK);
 		snd_soc_add_component_controls(component, tac5x1x_GPI1,
@@ -1135,7 +1109,7 @@ static void tac5x1x_setup_gpios(struct snd_soc_component *component)
 static int tac5x1x_reset(struct snd_soc_component *component)
 {
 	int ret = 0;
-	int index, reg, val;
+	int index;
 
 	ret = snd_soc_component_write(component, TAC5X1X_RESET, 1);
 	if (ret < 0)
@@ -1307,25 +1281,19 @@ static int tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 	int vref_value = TAC5X1X_VERF_2_5V;
 	int micbias_value = TAC5X1X_MICBIAS_VREF;
 
-	// int ret;
-
 	tac5x1x_setup = devm_kzalloc(tac5x1x->dev, sizeof(*tac5x1x_setup),
 							GFP_KERNEL);
 	if (!tac5x1x_setup)
 		return -ENOMEM;
 
-	// ret = of_property_match_string(np, "clock-names", "mclk");
-	// aic32x4->mclk_name = of_clk_get_parent_name(np, ret);
-	// tac5x1x->micpga_routing = 0;
-
-	fwnode_property_read_u32(tac5x1x->dev->fwnode, "vref",
+	fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,vref",
 				 &vref_value);
-	fwnode_property_read_u32(tac5x1x->dev->fwnode, "micbias-vg",
+	fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,micbias-vg",
 				 &micbias_value);
 
 	if (micbias_value == TAC5X1X_MICBIAS_AVDD) {
 		tac5x1x->micbias_vg = micbias_value;
-		tac5x1x->vref_vg = 0;
+		tac5x1x->vref_vg = TAC5X1X_VERF_2_75V;
 		tac5x1x->micbias_en = true;
 	} else {
 		switch (vref_value) {
@@ -1367,14 +1335,21 @@ static int tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 		}
 	}
 
-	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode, "gpios-func",
-		tac5x1x_setup->gpio_func, 4) >= 0)
-			tac5x1x->gpio_setup = tac5x1x_setup;
+
+	fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,gpi1-func",
+				&tac5x1x_setup->gpi1_func);
+	fwnode_property_read_u32_array(tac5x1x->dev->fwnode, "ti,gpios-func",
+		tac5x1x_setup->gpio_func, 3);
+	fwnode_property_read_u32_array(tac5x1x->dev->fwnode, "ti,gpios-drv",
+		tac5x1x_setup->gpio_drv, 3);
+
+	tac5x1x->gpio_setup = tac5x1x_setup;
+
 	dev_err(tac5x1x->dev, "%s,%d,%d,%d,%d\n", __func__,
 		tac5x1x_setup->gpio_func[0],
 		tac5x1x_setup->gpio_func[1],
 		tac5x1x_setup->gpio_func[2],
-		tac5x1x_setup->gpio_func[3]);
+		tac5x1x_setup->gpi1_func);
 	return 0;
 }
 
