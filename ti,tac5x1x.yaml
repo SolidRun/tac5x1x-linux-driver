@@ -12,7 +12,7 @@ description: |
   audio codecs, as well as multiple inputs and outputs programmable in
   single-ended or fully differential configurations. Device supports both
   Microphone and Line In input on ADC Channel. DAC Output can be configured
-  for either Line Out or Head Phone Load.
+  for either Line Out or Head Phone Load. 
 
   The serial control bus supports SPI or I2C protocols, while the serial audio
   data bus is programmable for I2S, left/right-justified, DSP, or TDM modes.
@@ -35,7 +35,7 @@ properties:
   reg:
     maxItems: 1
 
-  vref:
+  ti,vref:
     description: VREF required voltage. If node is omitted then VREF is powered down.
     $ref: /schemas/types.yaml#/definitions/uint32
     oneOf:
@@ -46,7 +46,7 @@ properties:
       - const: 2
         description: VREF output is powered to 1.375V.
 
-  micbias-vg:
+  ti,micbias-vg:
     description: MicBias required voltage. If node is omitted then MicBias is powered down.
     $ref: /schemas/types.yaml#/definitions/uint32
     oneOf:
@@ -54,7 +54,7 @@ properties:
         description: MICBIAS output is same as the VREF output
       - const: 1
         description: MICBIAS output is 0.5 times the the VREF output
-      - const: 2
+      - const: 3
         description: MICBIAS output is same as the AVDD
 
   avdd-supply:
@@ -63,7 +63,7 @@ properties:
   iovdd-supply:
     description: I/O voltage.
 
-  gpios-func:
+  ti,gpios-func:
     description: GPO1/GPIO1/GPIO2 Functionality
     $ref: /schemas/types.yaml#/definitions/uint32-array
     enum:
@@ -76,15 +76,15 @@ properties:
       - 6 # TAC5X1X_GPIO_P_DOUT2        - Primary ASI DOUT2
       - 7 # TAC5X1X_GPIO_S_DOUT         - Secondary ASI DOUT
       - 8 # TAC5X1X_GPIO_S_DOUT2        - Secondary ASI DOUT2
-      - 9 # TAC5X1X_GPIO_S_BCLK
-      - 10 # TAC5X1X_GPIO_S_FSYNC
-      - 11 # TAC5X1X_GPIO_CLKOUT
+      - 9 # TAC5X1X_GPIO_S_BCLK         - Secondary BCLK Output
+      - 10 # TAC5X1X_GPIO_S_FSYNC       - Secondary FSYNC Output
+      - 11 # TAC5X1X_GPIO_CLKOUT        - General Purpose Output
       - 12 # TAC5X1X_GPIO_DOUT_MUX
       - 13 # TAC5X1X_GPIO_DAISY_OUT
     default: 0
     maxItems: 3
 
-  gpi1-func:
+  ti,gpi1-func:
     description: GPI1 Functionality
     $ref: /schemas/types.yaml#/definitions/uint32
     enum:
@@ -92,7 +92,19 @@ properties:
       - 1 # TAC5X1X_GPIO_GPI          - General purpose input
     default: 0
 
-  sound-name-prefix: true
+  ti,gpios-drv:
+    description: GPO1/GPIO1/GPIO2 output driver, only works on function of
+      General Purpose Output(GPO).
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    enum:
+      - 0 # Hi-Z ouput
+      - 1 # Drive active low and active high
+      - 2 # Drive active low and weak high
+      - 3 # Drive active low and Hi-Z
+      - 4 # Drive weak low and active high
+      - 5 # Drive Hi-Z and active high
+    default: 0
+    maxItems: 3
 
   '#sound-dai-cells':
     const: 0
@@ -117,12 +129,13 @@ examples:
         compatible = "ti,tac5411";
         reg = <0x50>;
         #sound-dai-cells = <0>;
-        vref = <0>;
-        micbias-vg = <2>;
+        ti,vref = <0>;
+        ti,micbias-vg = <2>;
         avdd-supply = <&vdd_3v3_reg>;
         iovdd-supply = <&vdd_3v3_reg>;
-        gpios-func = <0>, <0>, <0>;
-        gpi1-func = <0>;
+        ti,gpios-func = <0>, <0>, <0>;
+        ti,gpios-drv = <0>, <0>, <0>;
+        ti,gpi1-func = <0>;
       };
     };
 
