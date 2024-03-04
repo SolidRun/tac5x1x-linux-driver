@@ -1,8 +1,11 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
- * tac5x1x.h
+ * tac5x1x.h - ALSA SoC Texas Instruments TAS2780 Mono/Stereo Audio Codec
+ *
+ * Copyright (C) 2020-2023 Texas Instruments Incorporated - https://www.ti.com
+ *
+ * Author: Kevin Lu <kevin-lu@ti.com>
  */
-
 
 #ifndef _TAC5X1X_H
 #define _TAC5X1X_H

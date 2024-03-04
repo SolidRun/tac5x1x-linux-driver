@@ -1,16 +1,19 @@
-/*
- * ALSA SoC tac5x1x codec driver
- *
- * Author: Hieu Tran Dang <dangtranhieu2012@gmail.com>
- *
- * This package is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 as
- * published by the Free Software Foundation.
- *
- * THIS PACKAGE IS PROVIDED AS IS AND WITHOUT ANY EXPRESS OR
- * IMPLIED WARRANTIES, INCLUDING, WITHOUT LIMITATION, THE IMPLIED
- * WARRANTIES OF MERCHANTIBILITY AND FITNESS FOR A PARTICULAR PURPOSE.
- */
+// SPDX-License-Identifier: GPL-2.0
+//
+// ALSA SoC Texas Instruments TAC5x1x Audio Codec
+//
+// Copyright (C) 2022 - 2023 Texas Instruments Incorporated
+// https://www.ti.com
+//
+// TAC5x1x are a series of low-power and high performance mono or stereo
+// audio codecs, as well as multiple inputs and outputs programmable in
+// single-ended or fully differential configurations. Device supports both
+// Microphone and Line In input on ADC Channel. DAC Output can be configured
+// for either Line Out or Head Phone Load. 
+//
+// Author: Kevin Lu <kevin-lu@ti.com>
+//
+
 #include <linux/version.h>
 #include <linux/module.h>
 #include <linux/i2c.h>

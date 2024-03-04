@@ -1,13 +1,10 @@
-// SPDX-License-Identifier: GPL-2.0-or-later
-/*
- * linux/sound/soc/codecs/tac5x1x.c
- *
- * Copyright 2011 Vista Silicon S.L.
- *
- * Author: Kevin Lu <kevin-lu@ti.com>
- *
- * Based on sound/soc/codecs/wm8974 and TI driver for kernel 2.6.27.
- */
+// SPDX-License-Identifier: GPL-2.0
+//
+// tac5x1x.c
+//
+// Copyright 2023 Texas Instruments, Inc.
+//
+// Author: Kevin Lu <kevin-lu@ti.com>
 
 #include <linux/module.h>
 #include <linux/moduleparam.h>
