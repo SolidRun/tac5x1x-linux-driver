@@ -2,7 +2,7 @@
 //
 // tac5x1x.c
 //
-// Copyright 2023 Texas Instruments, Inc.
+// Copyright 2024 Texas Instruments, Inc.
 //
 // Author: Kevin Lu <kevin-lu@ti.com>
 
@@ -968,7 +968,6 @@ out:
 static int tac5x1x_set_dai_sysclk(struct snd_soc_dai *codec_dai,
 				  int clk_id, u32 freq, int dir)
 {
-#if 1
 	struct snd_soc_component *component = codec_dai->component;
 	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
 	struct clk *mclk;
@@ -982,9 +981,6 @@ static int tac5x1x_set_dai_sysclk(struct snd_soc_dai *codec_dai,
 	tac5x1x->sysclk = freq;
 
 	return clk_set_rate(mclk, freq);
-#endif
-	dev_err(tac5x1x->dev, "%s, go to here\n", __func__);
-	return 0;
 }
 
 static int tac5x1x_set_dai_fmt(struct snd_soc_dai *codec_dai, u32 fmt)
@@ -994,7 +990,6 @@ static int tac5x1x_set_dai_fmt(struct snd_soc_dai *codec_dai, u32 fmt)
 	int iface_reg_1 = 0;
 	int iface_reg_2 = 0;
 	int iface_reg_3 = 0;
-	int ret;
 
 	/* set master/slave audio interface */
 	switch (fmt & SND_SOC_DAIFMT_MASTER_MASK) {
@@ -1028,7 +1023,7 @@ static int tac5x1x_set_dai_fmt(struct snd_soc_dai *codec_dai, u32 fmt)
 		return -EINVAL;
 	}
 
-	ret = snd_soc_component_update_bits(component, TAC5X1X_CNTCLK2,
+	snd_soc_component_update_bits(component, TAC5X1X_CNTCLK2,
 				TAC5X1X_PASI_MODE_MASK , iface_reg_1);
 	snd_soc_component_update_bits(component, TAC5X1X_PASI0,
 				TAC5X1X_PASI_FMT_MASK, iface_reg_2);
@@ -1036,10 +1031,10 @@ static int tac5x1x_set_dai_fmt(struct snd_soc_dai *codec_dai, u32 fmt)
 				TAC5X1X_PASITX_OFFSET_MASK, iface_reg_3);
 	snd_soc_component_update_bits(component, TAC5X1X_PASIRX0,
 				TAC5X1X_PASIRX_OFFSET_MASK, iface_reg_3);
-	dev_err(tac5x1x->dev, "%s, go to here\n", __func__);
+
 	return 0;
 }
-
+#if 0
 static int tac5x1x_setup_clocks(struct snd_soc_component *component,
 				u32 sample_rate, u32 channels,
 				u32 bit_depth)
@@ -1049,7 +1044,7 @@ static int tac5x1x_setup_clocks(struct snd_soc_component *component,
 	dev_err(tac5x1x->dev, "%s, go to here\n", __func__);
 	return -EINVAL;
 }
-
+#endif
 static int tac5x1x_hw_params(struct snd_pcm_substream *substream,
 				 struct snd_pcm_hw_params *params,
 				 struct snd_soc_dai *dai)
@@ -1059,17 +1054,29 @@ static int tac5x1x_hw_params(struct snd_pcm_substream *substream,
 	int sample_rate = 0;
 	int word_length = 0;
 
-	tac5x1x->pll_setup = false;
 	switch (params_rate(params)) {
-	case 44100:
-		sample_rate |= TAC5X1X_PASI_RATE_44100;
+	case 24000:
+		sample_rate = 25;
 		break;
+	case 32000:
+		sample_rate = 23;
+		break;
+	case 44100:
 	case 48000:
-		sample_rate |= TAC5X1X_PASI_RATE_48000;
+		sample_rate = 20;
+		break;
+	case 64000:
+		sample_rate = 18;
+		break;
+	case 96000:
+		sample_rate = 15;
+		break;
+	case 192000:
+		sample_rate = 10;
 		break;
 	default:
-		/* manualy config pll */
-		tac5x1x->pll_setup = true;
+		/* Auto detect sample rate */
+		sample_rate = 0;
 		break;
 	}
 
@@ -1091,19 +1098,13 @@ static int tac5x1x_hw_params(struct snd_pcm_substream *substream,
 		return -EINVAL;
 	}
 
-	snd_soc_component_update_bits(component, TAC5X1X_CNTCLK2,
-				TAC5X1X_ASI_RATE_MASK, sample_rate);
+	snd_soc_component_update_bits(component, TAC5X1X_CLK0,
+				TAC1X1X_PASI_SAMP_RATE_MASK, sample_rate << 2);
 	snd_soc_component_update_bits(component, TAC5X1X_PASI0,
 				TAC5X1X_PASI_DATALEN_MASK, word_length);
 
-	if (tac5x1x->pll_setup)
-		tac5x1x_setup_clocks(component, params_rate(params),
-			     params_channels(params),
-			     params_physical_width(params));
-
 	tac5x1x_pwr_ctrl(component, true);
 
-	dev_err(tac5x1x->dev, "%s, go to here\n", __func__);
 	return 0;
 }
 
@@ -1214,7 +1215,7 @@ static int tac5x1x_reset(struct snd_soc_component *component)
 	ret = snd_soc_component_write(component, TAC5X1X_RESET, 1);
 	if (ret < 0)
 		goto out;
-	/* 8.4.2: wait >= 10 ms after entering sleep mode. */
+	/* Wait >= 10 ms after entering sleep mode. */
 	usleep_range(10000, 100000);
 
 	for (index = 0; index < ARRAY_SIZE(tac5x1x_reg_defaults); index++) {
@@ -1411,16 +1412,25 @@ static int tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 	struct tac5x1x_setup_gpio *tac5x1x_setup;
 	int vref_value = TAC5X1X_VERF_2_5V;
 	int micbias_value = TAC5X1X_MICBIAS_VREF;
+	int ret;
 
 	tac5x1x_setup = devm_kzalloc(tac5x1x->dev, sizeof(*tac5x1x_setup),
 							GFP_KERNEL);
 	if (!tac5x1x_setup)
 		return -ENOMEM;
 
-	fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,vref",
+	ret = fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,vref",
 				 &vref_value);
-	fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,micbias-vg",
+	if (ret) {
+		dev_err(tac5x1x->dev, "Fail to get verf E:%d\n", ret);	
+		goto out;
+	}
+	ret = fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,micbias-vg",
 				 &micbias_value);
+	if (ret) {
+		dev_err(tac5x1x->dev, "Fail to get micbias-vg E:%d\n", ret);	
+		goto out;
+	}
 
 	if (micbias_value == TAC5X1X_MICBIAS_AVDD) {
 		tac5x1x->micbias_vg = micbias_value;
@@ -1466,14 +1476,18 @@ static int tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 		}
 	}
 
-	fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,gpi1-func",
-				&tac5x1x_setup->gpi1_func);
-	fwnode_property_read_u32_array(tac5x1x->dev->fwnode, "ti,gpios-func",
-		tac5x1x_setup->gpio_func, 3);
+	if (fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,gpi1-func",
+				&tac5x1x_setup->gpi1_func))
+		dev_err(tac5x1x->dev, "%s, Fail to get gpi1-func value\n", __func__);
+
+	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode, "ti,gpios-func",
+		tac5x1x_setup->gpio_func, 3))
+		dev_err(tac5x1x->dev, "%s, Fail to get gpios-func value\n", __func__);
 
 	tac5x1x->gpio_setup = tac5x1x_setup;
 
-	return 0;
+out:
+	return ret;
 }
 
 static void tac5x1x_disable_regulators(struct tac5x1x_priv *tac5x1x)
@@ -1587,4 +1601,4 @@ EXPORT_SYMBOL(tac5x1x_remove);
 
 MODULE_DESCRIPTION("ASoC tac5x1x codec driver");
 MODULE_AUTHOR("Kevin Lu <kevin-lu@ti.com>");
-MODULE_LICENSE("GPL");
+MODULE_LICENSE("GPL v2");

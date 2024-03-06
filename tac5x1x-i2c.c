@@ -2,7 +2,7 @@
 //
 // ALSA SoC Texas Instruments TAC5x1x Audio Codec
 //
-// Copyright (C) 2022 - 2023 Texas Instruments Incorporated
+// Copyright (C) 2024 - 2025 Texas Instruments Incorporated
 // https://www.ti.com
 //
 // TAC5x1x are a series of low-power and high performance mono or stereo
@@ -34,7 +34,7 @@ static int tac5x1x_i2c_probe(struct i2c_client *i2c)
 	id = i2c_match_id(tac5x1x_id, i2c);
 	dev_set_drvdata(&i2c->dev, (void *)id->driver_data);
 
-	dev_err(&i2c->dev, "## %s: %s codec_type = %ld\n", __func__,
+	dev_info(&i2c->dev, "## %s: %s codec_type = %ld\n", __func__,
 		i2c->name, (kernel_ulong_t)dev_get_drvdata(&i2c->dev));
 
 	return tac5x1x_probe(&i2c->dev, regmap);
@@ -59,4 +59,4 @@ module_i2c_driver(tac5x1x_i2c_driver);
 
 MODULE_DESCRIPTION("ASoC tac5x1x codec driver");
 MODULE_AUTHOR("Kevin Lu <kevin-lu@ti.com>");
-MODULE_LICENSE("GPL");
+MODULE_LICENSE("GPL v2");

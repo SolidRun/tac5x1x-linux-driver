@@ -2,7 +2,7 @@
 /*
  * tac5x1x.h - ALSA SoC Texas Instruments TAS2780 Mono/Stereo Audio Codec
  *
- * Copyright (C) 2020-2023 Texas Instruments Incorporated - https://www.ti.com
+ * Copyright (C) 2024-2025 Texas Instruments Incorporated - https://www.ti.com
  *
  * Author: Kevin Lu <kevin-lu@ti.com>
  */
