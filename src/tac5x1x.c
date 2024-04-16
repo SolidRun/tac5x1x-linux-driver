@@ -933,24 +933,6 @@ out:
 	return ret;
 }
 
-static int tac5x1x_set_dai_sysclk(struct snd_soc_dai *codec_dai,
-				  int clk_id, u32 freq, int dir)
-{
-	struct snd_soc_component *component = codec_dai->component;
-	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
-	struct clk *mclk;
-	struct clk *pll;
-
-	pll = devm_clk_get(component->dev, "pll");
-	if (IS_ERR(pll))
-		return PTR_ERR(pll);
-
-	mclk = clk_get_parent(pll);
-	tac5x1x->sysclk = freq;
-
-	return clk_set_rate(mclk, freq);
-}
-
 static int tac5x1x_set_dai_fmt(struct snd_soc_dai *codec_dai, u32 fmt)
 {
 	struct snd_soc_component *component = codec_dai->component;
@@ -1099,7 +1081,6 @@ static int tac5x1x_set_bias_level(struct snd_soc_component *component,
 static const struct snd_soc_dai_ops tac5x1x_ops = {
 	.hw_params = tac5x1x_hw_params,
 	.set_fmt = tac5x1x_set_dai_fmt,
-	.set_sysclk = tac5x1x_set_dai_sysclk,
 	.no_capture_mute = 1,
 };
 
