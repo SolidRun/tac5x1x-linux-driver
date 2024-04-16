@@ -91,7 +91,7 @@ int tac5x1x_remove(struct device *dev);
 #define	TAC5X1X_CLKDETSTS1		TAC5X1X_REG(0, 0x3f)
 #define	TAC5X1X_CLKDETSTS2		TAC5X1X_REG(0, 0x40)
 #define	TAC5X1X_CLKDETSTS3		TAC5X1X_REG(0, 0x41)
-#define	TAC5X1X_INT				TAC5X1X_REG(0, 0x42)
+#define	TAC5X1X_INT			TAC5X1X_REG(0, 0x42)
 #define	TAC5X1X_DAC_FLT			TAC5X1X_REG(0, 0x43)
 #define	TAC5X1X_ADCDACMISC		TAC5X1X_REG(0, 0x4b)
 #define	TAC5X1X_IADC			TAC5X1X_REG(0, 0x4c)
@@ -210,7 +210,6 @@ int tac5x1x_remove(struct device *dev);
 #define TAC5X1X_PWR_CFG_VAD_EN		BIT(2)
 #define TAC5X1X_PWR_CFG_UAG_EN		BIT(1)
 
-
 /* TAC5X1X_GPIOx */
 
 #define TAC5X1X_GPIO1_DEFAULT_VAL	0x32
@@ -261,4 +260,4 @@ int tac5x1x_remove(struct device *dev);
 #define TAC5X1X_VERF_1_375V		2
 
 
-#endif				/* _TAC5X1X_H */
+#endif	/* _TAC5X1X_H */

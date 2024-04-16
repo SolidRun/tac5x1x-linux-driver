@@ -169,7 +169,8 @@ static int tac5x1x_set_GPIO1_gpio(struct snd_kcontrol *kcontrol,
 	val = snd_soc_component_read(component, TAC5X1X_GPIO1);
 	gpio_check = ((val & TAC5X1X_GPIOx_CFG_MASK) >> 0);
 	if (gpio_check == TAC5X1X_GPIO_DISABLE) {
-		dev_info(component->dev, "%s: GPIO1 is not configure as a GPO output\n",
+		dev_info(component->dev,
+			"%s: GPIO1 is not configure as a GPO output\n",
 			__func__);
 		return -EINVAL;
 	}
@@ -208,7 +209,8 @@ static int tac5x1x_set_GPIO2_gpio(struct snd_kcontrol *kcontrol,
 	val = snd_soc_component_read(component, TAC5X1X_GPIO2);
 	gpio_check = ((val & TAC5X1X_GPIOx_CFG_MASK) >> 0);
 	if (gpio_check == TAC5X1X_GPIO_DISABLE) {
-		dev_info(component->dev, "%s: GPIO2 is not configure as a GPO output\n",
+		dev_info(component->dev,
+			"%s: GPIO2 is not configure as a GPO output\n",
 			__func__);
 		return -EINVAL;
 	}
@@ -367,20 +369,6 @@ static DECLARE_TLV_DB_SCALE(record_dig_vol_tlv, -8000, 50, 0);
 /* Gain Calibration control. From -0.8db to 0.7db dB in 0.1 dB steps */
 static DECLARE_TLV_DB_MINMAX(record_gain_cali_tlv, -80, 70);
 
-#if 0
-/* DRE Level. From -12 dB to -66 dB in 1 dB steps */
-static DECLARE_TLV_DB_SCALE(dre_thresh_tlv, -6600, 100, 0);
-/* DRE Max Gain. From 2 dB to 26 dB in 2 dB steps */
-static DECLARE_TLV_DB_SCALE(dre_gain_tlv, 200, 200, 0);
-
-/* AGC Level. From -6 dB to -36 dB in 2 dB steps */
-static DECLARE_TLV_DB_SCALE(agc_thresh_tlv, -3600, 200, 0);
-/* AGC Max Gain. From 3 dB to 42 dB in 3 dB steps */
-static DECLARE_TLV_DB_SCALE(agc_gain_tlv, 300, 300, 0);
-#endif
-
-/*Playback*/
-
 /* Analog Level control. From -12 to 24 dB in 6 dB steps */
 static DECLARE_TLV_DB_SCALE(playback_Analog_level_tlv, -1200, 600, 0);
 
@@ -414,7 +402,7 @@ static const struct snd_kcontrol_new tac5x1x_dapm_out1_source_control[] = {
 static const struct snd_kcontrol_new tac5x1x_dapm_out2_source_control[] = {
 	SOC_DAPM_ENUM("OUT2X MUX", tac5x1x_out2_source_enum),
 };
-#if 1
+
 /* Output Config Selection */
 static const char * const tac5x1x_output_config_text[] = {
 	"Differential",
@@ -439,7 +427,6 @@ static const struct snd_kcontrol_new tac5x1x_dapm_out1_config_control[] = {
 static const struct snd_kcontrol_new tac5x1x_dapm_out2_config_control[] = {
 	SOC_DAPM_ENUM("OUT2X Config MUX", tac5x1x_out2_config_enum),
 };
-#endif
 
 static const char * const tac5x1x_wideband_text[] = {
 	"Audio BW 24-kHz",
@@ -482,15 +469,10 @@ static const char * const tac5x1x_output_driver_text[] = {
 static SOC_ENUM_SINGLE_DECL(out1p_driver_enum,
 			TAC5X1X_OUT1CFG1, 6,
 			tac5x1x_output_driver_text);
-// static SOC_ENUM_SINGLE_DECL(out1m_driver_enum,
-// 			TAC5X1X_OUT1CFG2, 6,
-// 			tac5x1x_output_driver_text);
+
 static SOC_ENUM_SINGLE_DECL(out2p_driver_enum,
 			TAC5X1X_OUT2CFG1, 6,
 			tac5x1x_output_driver_text);
-// static SOC_ENUM_SINGLE_DECL(out2m_driver_enum,
-// 			TAC5X1X_OUT2CFG2, 6,
-// 			tac5x1x_output_driver_text);
 
 static const struct snd_kcontrol_new tac5x1x_dapm_out1_driver_control[] = {
 	SOC_DAPM_ENUM("OUT1 driver MUX", out1p_driver_enum),
@@ -508,14 +490,6 @@ static SOC_ENUM_SINGLE_DECL(decimation_filter_record_enum, TAC5X1X_DSP0, 6,
 			    decimation_filter_text);
 static SOC_ENUM_SINGLE_DECL(decimation_filter_playback_enum, TAC5X1X_DSP1, 6,
 			    decimation_filter_text);
-
-#if 0
-static const char * const lo_cm_text[] = {
-	"Full Chip", "1.65V",
-};
-
-static SOC_ENUM_SINGLE_DECL(lo_cm_enum, TAC5X1X_CMMODE, 3, lo_cm_text);
-#endif
 
 static const struct snd_kcontrol_new tx_ch1_asi_switch =
 	SOC_DAPM_SINGLE("Switch", TAC5X1X_PASITXCH1, 5, 1, 0);
@@ -541,7 +515,6 @@ static const struct snd_kcontrol_new rx_ch4_asi_switch =
 	SOC_DAPM_SINGLE("Switch", TAC5X1X_PASIRXCH4, 5, 1, 0);
 
 static const struct snd_kcontrol_new tac5x1x_snd_controls[] = {
-#if 1
 	SOC_DOUBLE_R_TLV("OUT1 Analog Level Playback Volume", TAC5X1X_OUT1CFG1,
 		TAC5X1X_OUT1CFG2, 3, 6, 1,
 		playback_Analog_level_tlv),
@@ -557,8 +530,6 @@ static const struct snd_kcontrol_new tac5x1x_snd_controls[] = {
 	SOC_DOUBLE_R_TLV("DAC1 Gain Calibration Playback Volume", TAC5X1X_DACCH1A1,
 			TAC5X1X_DACCH1B1, 4, 0xf, 0, playback_gain_cali_tlv),
 
-#endif
-
 	SOC_ENUM("Record Decimation Filter",
 		decimation_filter_record_enum),
 
@@ -572,26 +543,24 @@ static const struct snd_kcontrol_new tac5x1x_snd_controls[] = {
 
 	SOC_SINGLE_RANGE("ADC1 Phase Capture Volume", TAC5X1X_ADCCH1C4,
 			2, 0, 63, 0),
-
 };
 
 static const struct snd_kcontrol_new tac5111_5211_snd_controls[] = {
-
 	SOC_ENUM("ADC1 Common-mode Tolerance", tac5x1x_adc1_tolerance_enum),
-	SOC_ENUM("ADC1 Impedance Select", adc1_resistor_enum),
 
+	SOC_ENUM("ADC1 Impedance Select", adc1_resistor_enum),
 };
 
 static const struct snd_kcontrol_new tac5x12_snd_controls[] = {
 	SOC_DOUBLE_R_TLV("OUT2 Analog Level Playback Volume", TAC5X1X_OUT2CFG1,
-		TAC5X1X_OUT2CFG2, 3, 6, 1,
-		playback_Analog_level_tlv),
+			TAC5X1X_OUT2CFG2, 3, 6, 1, playback_Analog_level_tlv),
 
 	SOC_DOUBLE_R_TLV("DAC2 Digital Playback Volume", TAC5X1X_DACCH2A0,
 			TAC5X1X_DACCH2B0, 0, 0xff, 0, dac_dig_vol_tlv),
 
-	SOC_DOUBLE_R_TLV("DAC2 Gain Calibration Playback Volume", TAC5X1X_DACCH2A0,
-			TAC5X1X_DACCH2B0, 4, 0xf, 0, playback_gain_cali_tlv),
+	SOC_DOUBLE_R_TLV("DAC2 Gain Calibration Playback Volume",
+			TAC5X1X_DACCH2A0, TAC5X1X_DACCH2B0, 4, 0xf,
+			0, playback_gain_cali_tlv),
 
 	SOC_ENUM("DAC2 Audio BW", tac5x1x_dac2_wideband_enum),
 	SOC_ENUM("ADC2 Audio BW", tac5x1x_adc2_wideband_enum),
@@ -607,14 +576,12 @@ static const struct snd_kcontrol_new tac5x12_snd_controls[] = {
 };
 
 static const struct snd_kcontrol_new tac5112_5212_snd_controls[] = {
-
 	SOC_ENUM("ADC2 Common-mode Tolerance", tac5x1x_adc2_tolerance_enum),
-	SOC_ENUM("ADC2 Impedance Select", adc2_resistor_enum),
 
+	SOC_ENUM("ADC2 Impedance Select", adc2_resistor_enum),
 };
 
 static const struct snd_kcontrol_new tac5x1x_pdm_snd_controls[] = {
-
 	SOC_ENUM("PDM Clk Divider Capture Switch", pdmclk_select_enum),
 
 	SOC_SINGLE_TLV("PDM1 Digital Capture Volume", TAC5X1X_ADCCH1C2,
@@ -649,10 +616,7 @@ static const struct snd_kcontrol_new tac5x1x_pdm_snd_controls[] = {
 };
 
 static const struct snd_soc_dapm_widget tac5x1x_dapm_widgets[] = {
-
-#if 1
-	/* DACs */
-
+	/* DAC1 */
 	SND_SOC_DAPM_AIF_IN("ASI IN1", "ASI Playback", 0, SND_SOC_NOPM, 0, 0),
 
 	SND_SOC_DAPM_OUTPUT("OUT1"),
@@ -671,10 +635,8 @@ static const struct snd_soc_dapm_widget tac5x1x_dapm_widgets[] = {
 
 	SND_SOC_DAPM_SWITCH("ASI_RX_CH1_EN", SND_SOC_NOPM, 0, 0,
 			&rx_ch1_asi_switch),
-#endif
 
-#if 1
-	/* ADC */
+	/* ADC1 */
 	SND_SOC_DAPM_INPUT("AIN1"),
 
 	SND_SOC_DAPM_MUX("ADC1 Full-Scale", SND_SOC_NOPM, 0, 0,
@@ -689,12 +651,11 @@ static const struct snd_soc_dapm_widget tac5x1x_dapm_widgets[] = {
 			&tx_ch1_asi_switch),
 
 	SND_SOC_DAPM_MICBIAS("Mic Bias", TAC5X1X_PWR_CFG, 5, 0),
-#endif
+
 };
 
 static const struct snd_soc_dapm_widget tac5x12_dapm_widgets[] = {
-#if 1
-	/* DACs */
+	/* DAC2 */
 	SND_SOC_DAPM_OUTPUT("OUT2"),
 
 	SND_SOC_DAPM_AIF_IN("ASI IN2", "ASI Playback", 0, SND_SOC_NOPM, 0, 0),
@@ -708,15 +669,14 @@ static const struct snd_soc_dapm_widget tac5x12_dapm_widgets[] = {
 	SND_SOC_DAPM_MUX("OUT2x Driver", SND_SOC_NOPM, 0, 0,
 			tac5x1x_dapm_out2_driver_control),
 
-	SND_SOC_DAPM_DAC("Right DAC Enable", "Right Playback", TAC5X1X_CH_EN, 2, 0),
+	SND_SOC_DAPM_DAC("Right DAC Enable",
+			"Right Playback", TAC5X1X_CH_EN, 2, 0),
 	SND_SOC_DAPM_PGA("Right DAC Power", TAC5X1X_PWR_CFG, 6, 0, NULL, 0),
 
 	SND_SOC_DAPM_SWITCH("ASI_RX_CH2_EN", SND_SOC_NOPM, 0, 0,
 			&rx_ch2_asi_switch),
-#endif
 
-#if 1
-	/* ADC */
+	/* ADC2 */
 	SND_SOC_DAPM_INPUT("AIN2"),
 
 	SND_SOC_DAPM_MUX("ADC2 Full-Scale", SND_SOC_NOPM, 0, 0,
@@ -730,7 +690,6 @@ static const struct snd_soc_dapm_widget tac5x12_dapm_widgets[] = {
 	SND_SOC_DAPM_SWITCH("ASI_TX_CH2_EN", SND_SOC_NOPM, 0, 0,
 			&tx_ch2_asi_switch),
 
-#endif
 };
 
 static const struct snd_soc_dapm_widget tac5x1x_dapm_pdm_widgets[] = {
@@ -788,10 +747,14 @@ static const struct snd_soc_dapm_route tac5x1x_dapm_routes[] = {
 	// {"OUT1x Config", "Stereo Single-ended", "OUT1x Source"},
 	{"OUT1x Config", "Mono Single-ended at OUTxP only", "OUT1x Source"},
 	{"OUT1x Config", "Mono Single-ended at OUTxM only", "OUT1x Source"},
-	{"OUT1x Config", "Pseudo differential with OUTxM as VCOM", "OUT1x Source"},
 	{"OUT1x Config",
-		"Pseudo differential with OUTxM as external sensing", "OUT1x Source"},
-	{"OUT1x Config", "Pseudo differential with OUTxP as VCOM", "OUT1x Source"},
+		"Pseudo differential with OUTxM as VCOM",
+		"OUT1x Source"},
+	{"OUT1x Config",
+		"Pseudo differential with OUTxM as external sensing",
+		"OUT1x Source"},
+	{"OUT1x Config", "Pseudo differential with OUTxP as VCOM",
+		"OUT1x Source"},
 
 
 	{"OUT1x Driver", "Line-out", "OUT1x Config"},
@@ -834,10 +797,13 @@ static const struct snd_soc_dapm_route tac5x12_dapm_routes[] = {
 	// {"OUT2x Config", "Stereo Single-ended", "OUT2x Source"},
 	{"OUT2x Config", "Mono Single-ended at OUTxP only", "OUT2x Source"},
 	{"OUT2x Config", "Mono Single-ended at OUTxM only", "OUT2x Source"},
-	{"OUT2x Config", "Pseudo differential with OUTxM as VCOM", "OUT2x Source"},
 	{"OUT2x Config",
-		"Pseudo differential with OUTxM as external sensing", "OUT2x Source"},
-	{"OUT1x Config", "Pseudo differential with OUTxP as VCOM", "OUT2x Source"},
+		"Pseudo differential with OUTxM as VCOM", "OUT2x Source"},
+	{"OUT2x Config",
+		"Pseudo differential with OUTxM as external sensing",
+		"OUT2x Source"},
+	{"OUT1x Config", "Pseudo differential with OUTxP as VCOM",
+		"OUT2x Source"},
 
 	{"OUT2x Driver", "Line-out", "OUT2x Config"},
 	{"OUT2x Driver", "Headphone", "OUT2x Config"},
@@ -849,7 +815,6 @@ static const struct snd_soc_dapm_route tac5x12_dapm_routes[] = {
 	{"OUT2", NULL, "Right DAC Power"},
 
 	/* ADC channel2 */
-
 	{"CH2_ADC_EN", NULL, "AIN2"},
 
 	{"ASI_TX_CH2_EN", "Switch", "CH2_ADC_EN"},
@@ -894,12 +859,11 @@ static const struct snd_soc_dapm_route tac5x1x_dapm_pdm_routes[] = {
 	{"PDM ch3 & ch4 Datain Select", "GPI1", "CH3_PDM_EN"},
 
 	{"ADC Power", NULL, "PDM ch3 & ch4 Datain Select"},
-
 };
 
 static const struct snd_soc_dapm_route tac5x1x_common_dapm_routes[] = {
-
 	{"ADC Power", NULL, "Mic Bias"},
+
 	{"AIF OUT", NULL, "ADC Power"},
 
 };
@@ -919,7 +883,8 @@ static const struct reg_default tac5x1x_reg_defaults[] = {
 	{},
 };
 
-static int tac5x1x_pwr_ctrl(struct snd_soc_component *component, bool power_state)
+static int tac5x1x_pwr_ctrl(struct snd_soc_component *component,
+			bool power_state)
 {
 	int pwr_ctrl = 0;
 	int active_ctrl = 0;
@@ -947,10 +912,12 @@ static int tac5x1x_pwr_ctrl(struct snd_soc_component *component, bool power_stat
 	}
 
 	ret = snd_soc_component_update_bits(component, TAC5X1X_VREF,
-		TAC5X1X_VREF_SLEEP_EXIT_VREF_EN | TAC5X1X_VREF_SLEEP_ACTIVE_MASK,
+		TAC5X1X_VREF_SLEEP_EXIT_VREF_EN |
+		TAC5X1X_VREF_SLEEP_ACTIVE_MASK,
 		active_ctrl);
 	if (ret < 0) {
-		dev_err(tac5x1x->dev, "%s, device active or sleep failed!/n", __func__);
+		dev_err(tac5x1x->dev,
+			"%s, device active or sleep failed!/n", __func__);
 		goto out;
 	}
 
@@ -960,7 +927,8 @@ static int tac5x1x_pwr_ctrl(struct snd_soc_component *component, bool power_stat
 		TAC5X1X_PWR_CFG_VAD_EN,
 		pwr_ctrl);
 	if (ret < 0)
-		dev_err(tac5x1x->dev, "%s, Power control set failed!/n", __func__);
+		dev_err(tac5x1x->dev,
+			"%s, Power control set failed!/n", __func__);
 out:
 	return ret;
 }
@@ -999,7 +967,8 @@ static int tac5x1x_set_dai_fmt(struct snd_soc_dai *codec_dai, u32 fmt)
 	case SND_SOC_DAIFMT_CBS_CFS:
 		break;
 	default:
-		dev_err(component->dev, "%s: invalid DAI master/slave interface\n",
+		dev_err(component->dev,
+			"%s: invalid DAI master/slave interface\n",
 			__func__);
 		return -EINVAL;
 	}
@@ -1019,7 +988,8 @@ static int tac5x1x_set_dai_fmt(struct snd_soc_dai *codec_dai, u32 fmt)
 		iface_reg_2 |= TAC5X1X_PASI_FMT_LJ;
 		break;
 	default:
-		dev_err(component->dev, "%s: invalid DAI interface format\n", __func__);
+		dev_err(component->dev,
+		"%s: invalid DAI interface format\n", __func__);
 		return -EINVAL;
 	}
 
@@ -1034,17 +1004,7 @@ static int tac5x1x_set_dai_fmt(struct snd_soc_dai *codec_dai, u32 fmt)
 
 	return 0;
 }
-#if 0
-static int tac5x1x_setup_clocks(struct snd_soc_component *component,
-				u32 sample_rate, u32 channels,
-				u32 bit_depth)
-{
-	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
-	//todo
-	dev_err(tac5x1x->dev, "%s, go to here\n", __func__);
-	return -EINVAL;
-}
-#endif
+
 static int tac5x1x_hw_params(struct snd_pcm_substream *substream,
 				 struct snd_pcm_hw_params *params,
 				 struct snd_soc_dai *dai)
@@ -1118,7 +1078,8 @@ static int tac5x1x_set_bias_level(struct snd_soc_component *component,
 	case SND_SOC_BIAS_ON:
 		ret = tac5x1x_pwr_ctrl(component, true);
 		if (ret < 0)
-			dev_err(tac5x1x->dev, "%s, power up failed!/n", __func__);
+			dev_err(tac5x1x->dev,
+				"%s, power up failed!/n", __func__);
 		break;
 	case SND_SOC_BIAS_PREPARE:
 		break;
@@ -1127,7 +1088,8 @@ static int tac5x1x_set_bias_level(struct snd_soc_component *component,
 	case SND_SOC_BIAS_OFF:
 		ret = tac5x1x_pwr_ctrl(component, false);
 		if (ret < 0)
-			dev_err(tac5x1x->dev, "%s, power down failed!/n", __func__);
+			dev_err(tac5x1x->dev,
+				"%s, power down failed!/n", __func__);
 		break;
 	}
 
@@ -1171,10 +1133,12 @@ static void tac5x1x_setup_gpios(struct snd_soc_component *component)
 			TAC5X1X_GPIOx_CFG_MASK,
 			gpio_func[0] << 4);
 		if (gpio_func[0] == TAC5X1X_GPIO_GPI)
-			snd_soc_add_component_controls(component, tac5x1x_GPIO1_I,
+			snd_soc_add_component_controls(component,
+				tac5x1x_GPIO1_I,
 				ARRAY_SIZE(tac5x1x_GPIO1_I));
 		else if (gpio_func[0] == TAC5X1X_GPIO_GPO)
-			snd_soc_add_component_controls(component, tac5x1x_GPIO1_O,
+			snd_soc_add_component_controls(component,
+				tac5x1x_GPIO1_O,
 				ARRAY_SIZE(tac5x1x_GPIO1_O));
 	}
 	/* GPIO2 */
@@ -1183,10 +1147,12 @@ static void tac5x1x_setup_gpios(struct snd_soc_component *component)
 			TAC5X1X_GPIOx_CFG_MASK,
 			gpio_func[1] << 4);
 		if (gpio_func[1] == TAC5X1X_GPIO_GPI)
-			snd_soc_add_component_controls(component, tac5x1x_GPIO2_I,
+			snd_soc_add_component_controls(component,
+				tac5x1x_GPIO2_I,
 				ARRAY_SIZE(tac5x1x_GPIO2_I));
 		else if (gpio_func[1] == TAC5X1X_GPIO_GPO)
-			snd_soc_add_component_controls(component, tac5x1x_GPIO2_O,
+			snd_soc_add_component_controls(component,
+				tac5x1x_GPIO2_O,
 				ARRAY_SIZE(tac5x1x_GPIO2_O));
 	}
 	/* GPO1 */
@@ -1289,7 +1255,8 @@ static int tac5x1x_add_controls(struct snd_soc_component *component)
 static int tac5x1x_add_widgets(struct snd_soc_component *component)
 {
 	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
-	struct snd_soc_dapm_context *dapm = snd_soc_component_get_dapm(component);
+	struct snd_soc_dapm_context *dapm =
+		snd_soc_component_get_dapm(component);
 	int *gpio_func = tac5x1x->gpio_setup->gpio_func;
 	int ret;
 
@@ -1323,7 +1290,7 @@ static int tac5x1x_add_widgets(struct snd_soc_component *component)
 	if (ret)
 		return ret;
 	ret = snd_soc_dapm_add_routes(dapm, tac5x1x_common_dapm_routes,
-						ARRAY_SIZE(tac5x1x_common_dapm_routes));
+					ARRAY_SIZE(tac5x1x_common_dapm_routes));
 	if (ret)
 		return ret;
 	/* If enabled PDM GPIO*/
@@ -1335,9 +1302,9 @@ static int tac5x1x_add_widgets(struct snd_soc_component *component)
 		if (ret)
 			return ret;
 		ret = snd_soc_dapm_add_routes(dapm, tac5x1x_dapm_pdm_routes,
-					      ARRAY_SIZE(tac5x1x_dapm_pdm_routes));
+					ARRAY_SIZE(tac5x1x_dapm_pdm_routes));
 		if (ret)
-			return ret;	
+			return ret;
 	}
 	return 0;
 }
@@ -1390,11 +1357,11 @@ static int tac5x1x_soc_resume(struct snd_soc_component *component)
 #endif /* CONFIG_PM */
 
 static const struct snd_soc_component_driver soc_component_dev_tac5x1x = {
-	.probe				= tac5x1x_component_probe,
+	.probe			= tac5x1x_component_probe,
 	.set_bias_level		= tac5x1x_set_bias_level,
-	.suspend			= tac5x1x_soc_suspend,
-	.resume				= tac5x1x_soc_resume,
-	.controls			= tac5x1x_snd_controls,
+	.suspend		= tac5x1x_soc_suspend,
+	.resume			= tac5x1x_soc_resume,
+	.controls		= tac5x1x_snd_controls,
 	.num_controls		= ARRAY_SIZE(tac5x1x_snd_controls),
 	.dapm_widgets		= tac5x1x_dapm_widgets,
 	.num_dapm_widgets	= ARRAY_SIZE(tac5x1x_dapm_widgets),
@@ -1403,7 +1370,7 @@ static const struct snd_soc_component_driver soc_component_dev_tac5x1x = {
 	.suspend_bias_off	= 1,
 	.idle_bias_on		= 1,
 	.use_pmdown_time	= 1,
-	.endianness			= 1,
+	.endianness		= 1,
 };
 
 static int tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
@@ -1446,7 +1413,8 @@ static int tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 				tac5x1x->micbias_vg = micbias_value;
 				break;
 			default:
-				dev_err(tac5x1x->dev, "Bad tac5x1x-micbias-vg value %d\n",
+				dev_err(tac5x1x->dev,
+					"Bad tac5x1x-micbias-vg value %d\n",
 					micbias_value);
 				tac5x1x->micbias_vg = TAC5X1X_MICBIAS_AVDD;
 				break;
@@ -1459,7 +1427,8 @@ static int tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 				tac5x1x->micbias_vg = micbias_value;
 
 			else {
-				dev_err(tac5x1x->dev, "Bad tac5x1x-micbias-vg value %d\n",
+				dev_err(tac5x1x->dev,
+					"Bad tac5x1x-micbias-vg value %d\n",
 					micbias_value);
 				tac5x1x->micbias_vg = TAC5X1X_MICBIAS_AVDD;
 			}
@@ -1467,7 +1436,8 @@ static int tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 			tac5x1x->vref_vg = vref_value;
 			break;
 		default:
-			dev_err(tac5x1x->dev, "Bad tac5x1x-vref-vg value %d\n",
+			dev_err(tac5x1x->dev,
+				"Bad tac5x1x-vref-vg value %d\n",
 				vref_value);
 			tac5x1x->vref_vg = TAC5X1X_VERF_2_5V;
 			tac5x1x->micbias_vg = TAC5X1X_MICBIAS_AVDD;
@@ -1478,11 +1448,14 @@ static int tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 
 	if (fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,gpi1-func",
 				&tac5x1x_setup->gpi1_func))
-		dev_err(tac5x1x->dev, "%s, Fail to get gpi1-func value\n", __func__);
+		dev_err(tac5x1x->dev,
+			"%s, Fail to get gpi1-func value\n", __func__);
 
-	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode, "ti,gpios-func",
+	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode,
+		"ti,gpios-func",
 		tac5x1x_setup->gpio_func, 3))
-		dev_err(tac5x1x->dev, "%s, Fail to get gpios-func value\n", __func__);
+		dev_err(tac5x1x->dev,
+			"%s, Fail to get gpios-func value\n", __func__);
 
 	tac5x1x->gpio_setup = tac5x1x_setup;
 
