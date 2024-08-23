@@ -112,7 +112,6 @@ struct tac5x1x_priv {
 	int dac_mute;
 	int dac_dig_vol[4];
 	int dac_chns;
-	u32 sysclk;
 	struct mutex mutex;
 	struct snd_soc_jack *jack;
 	struct regulator *supply_avdd;
