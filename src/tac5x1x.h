@@ -30,6 +30,7 @@ int tac5x1x_remove(struct device *dev);
 #define TAC_PAGE_REG(reg)		(reg % 128)
 #define TAC5X1X_REG(page, reg)	((page * 128) + reg)
 
+#define TAC_PAGE1_SELECT		0x01
 #define	TAC5X1X_PGSEL			TAC5X1X_REG(0, 0x0)
 
 #define	TAC5X1X_RESET			TAC5X1X_REG(0, 0x1)
@@ -144,6 +145,13 @@ int tac5x1x_remove(struct device *dev);
 #define TAC5X1X_PLIM			TAC5X1X_REG(1, 0x2b)
 #define TAC5X1X_MIXER			TAC5X1X_REG(1, 0x2c)
 
+#define TAC5X1X_DIAG_CFG0		TAC5X1X_REG(1, 0x46)
+#define TAC5X1X_DIAG_CFG1		TAC5X1X_REG(1, 0x47)
+#define TAC5X1X_DIAG_CFG2		TAC5X1X_REG(1, 0x48)
+#define TAC5X1X_DIAG_CFG8		TAC5X1X_REG(1, 0x4e)
+#define TAC5X1X_DIAG_CFG9		TAC5X1X_REG(1, 0x4b)
+#define TAC5X1X_DIAG_CFG6		TAC5X1X_REG(1, 0x4c)
+#define TAC5X1X_DIAG_CFG7		TAC5X1X_REG(1, 0x4d)
 /* Bits, masks, and shifts */
 
 /* TAC5X1X_CH_EN */
@@ -168,14 +176,21 @@ int tac5x1x_remove(struct device *dev);
 #define TAC5X1X_GPIO2_MON		BIT(2)
 #define TAC5X1X_GPI1_MON		BIT(1)
 
-/* TAC5X1X_PLLPR */
-
+/* TAC5X1X_DIAG_CFG0 */
+#define TAC5X1X_IN_CH_DIAG_EN_MASK		0xC0
+#define TAC5X1X_INCL_SE_INM_MASK		0x20
+#define TAC5X1X_INCL_AC_COUP_MASK		0x10
+#define TAC5X1X_OUT1P_DIAG_EN_MASK		0x0F
+#define TAC5X1X_MICBIAS_LOW_THRESHOLD		0x48
+#define TAC5X1X_MICBIAS_HIGH_THRESHOLD		0xA2
+#define TAC5X1X_GPA_LOW_THRESHOLD		0x4B
+#define TAC5X1X_GPA_HIGH_THRESHOLD		0xBA
 /* TAC5X1X_PASI */
 
 #define TAC5X1X_PASI_FMT_MASK		GENMASK(7, 6)
 #define TAC5X1X_PASI_FMT_TDM		0x00
 #define TAC5X1X_PASI_FMT_I2S		0x40
-#define TAC5X1X_PASI_FMT_LJ			0x80
+#define TAC5X1X_PASI_FMT_LJ		0x80
 
 #define TAC5X1X_PASI_DATALEN_MASK	GENMASK(5, 4)
 #define TAC5X1X_WORD_LEN_16BITS		0x00
@@ -221,17 +236,17 @@ int tac5x1x_remove(struct device *dev);
 #define TAC5X1X_GPIOx_DRV_MASK		0x07
 
 #define TAC5X1X_GPIO_DISABLE		0
-#define TAC5X1X_GPIO_GPI			1
-#define TAC5X1X_GPIO_GPO			2
-#define TAC5X1X_GPIO_IRQ			3
-#define TAC5X1X_GPIO_PDMCLK			4
-#define TAC5X1X_GPIO_P_DOUT			5
+#define TAC5X1X_GPIO_GPI		1
+#define TAC5X1X_GPIO_GPO		2
+#define TAC5X1X_GPIO_IRQ		3
+#define TAC5X1X_GPIO_PDMCLK		4
+#define TAC5X1X_GPIO_P_DOUT		5
 #define TAC5X1X_GPIO_P_DOUT2		6
-#define TAC5X1X_GPIO_S_DOUT			7
+#define TAC5X1X_GPIO_S_DOUT		7
 #define TAC5X1X_GPIO_S_DOUT2		8
-#define TAC5X1X_GPIO_S_BCLK			9
+#define TAC5X1X_GPIO_S_BCLK		9
 #define TAC5X1X_GPIO_S_FSYNC		10
-#define TAC5X1X_GPIO_CLKOUT			11
+#define TAC5X1X_GPIO_CLKOUT		11
 #define TAC5X1X_GPIO_DOUT_MUX		12
 #define TAC5X1X_GPIO_DAISY_OUT		13
 
@@ -242,10 +257,12 @@ int tac5x1x_remove(struct device *dev);
 #define TAC5X1X_GPIO_DRV_WLAH		4
 #define TAC5X1X_GPIO_DRV_HIZAH		5
 
+
 /* TAC5X1X_GPI1 */
 
 #define TAC5X1X_GPI1_CFG_MASK		BIT(1)
 
+#define TAC5X1X_GPA_CFG_MASK		BIT(0)
 /* TAC5X1X_VREFCFG */
 
 #define TAC5X1X_VREFCFG_MICBIAS_VAL_MASK	GENMASK(3, 2)
@@ -259,5 +276,86 @@ int tac5x1x_remove(struct device *dev);
 #define TAC5X1X_VERF_2_5V		1
 #define TAC5X1X_VERF_1_375V		2
 
+#define TAC5X1X_PASI_SAMP_RATE_MASK GENMASK(7, 2)
+enum tac5x1x_type {
+	TAC5111 = 0,
+	TAC5112,
+	TAC5211,
+	TAC5212,
+	TAC5311,
+	TAC5312,
+	TAC5411,
+	TAC5412,
+	TAA5212,
+	TAA5412,
+	TAD5212,
+	TAD5112,
+};
 
+struct tac5x1x_setup_gpio {
+	int gpio_func[3];
+	int gpio_drive[3];
+	int gpi1_func;
+	int gpa_gpio;
+};
+
+struct tac5x1x_input_diag_config {
+	int in_ch_en;
+	int out_ch_en;
+	int incl_se_inm;
+	int incl_ac_coup;
+};
+
+struct tac5x1x_irqinfo {
+	struct delayed_work irq_work;
+	int irq_gpio;
+	int irq;
+	bool irq_enable;
+};
+
+struct tac5x1x_dev {
+	unsigned int addr;
+	bool is_loading;
+};
+
+struct tac5x1x_priv {
+	struct snd_soc_component *component;
+	struct regmap *regmap;
+	struct i2c_client *client;
+	struct device *dev;
+	enum tac5x1x_type codec_type;
+	bool pll_setup;
+	int irq;
+	int vref_vg;
+	int adc_en;
+	int dac_en;
+	int micbias_en;
+	int micbias_vg;
+	int agc_en;
+	int uad_en;
+	int vad_en;
+	int uag_en;
+	int dac_mute;
+	int dac_dig_vol[4];
+	int dac_chns;
+	u32 sysclk;
+	bool runtime_suspend;
+	int ndev;
+	int micbias_threshold[2];
+	int gpa_threshold[2];
+	unsigned char dev_name[20];
+	struct mutex mutex;
+	struct snd_soc_jack *jack;
+	struct regulator *supply_avdd;
+	struct regulator *supply_iovdd;
+	struct tac5x1x_setup_gpio *gpio_setup;
+	struct tac5x1x_irqinfo irqinfo;
+	struct mutex codec_lock;
+	struct mutex dev_lock;
+	struct tac5x1x_dev tac5x1x_dev[2];
+	struct tac5x1x_input_diag_config input_diag_config;
+	void (*irq_work_func)(struct tac5x1x_priv *tac5x1x);
+};
+void tac5x1x_irq_work_func(struct tac5x1x_priv *tac5x1x);
+void tac5x1x_enable_irq(struct tac5x1x_priv *tac5x1x, bool is_enable);
 #endif	/* _TAC5X1X_H */

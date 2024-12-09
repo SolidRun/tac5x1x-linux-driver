@@ -31,6 +31,10 @@ properties:
       - ti,tac5312
       - ti,tac5411
       - ti,tac5412
+      - ti,taa5212
+      - ti,taa5412
+      - ti,tad5212
+      - ti,tad5112
 
   reg:
     maxItems: 1
@@ -64,7 +68,7 @@ properties:
     description: I/O voltage.
 
   ti,gpios-func:
-    description: GPO1/GPIO1/GPIO2 Functionality
+    description: GPIO1/GPIO2/GPO1 Functionality
     $ref: /schemas/types.yaml#/definitions/uint32-array
     enum:
       - 0 # TAC5X1X_GPIO_DISABLE        - GPIO is Disabled
@@ -84,6 +88,17 @@ properties:
     default: 0
     maxItems: 3
 
+  ti,gpios-drive:
+    description: GPIO1/GPIO1/GPO1 Driver
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    enum:
+      - 0 #Hi-Z Output
+      - 1 #Drive active low and active High
+      - 2 #Drive active low and weak High
+      - 3 #Drive acive low and Hi-Z
+      - 4 #Drive weak low and active High
+      - 5 #Drive Hi-Z and active High
+    
   ti,gpi1-func:
     description: GPI1 Functionality
     $ref: /schemas/types.yaml#/definitions/uint32
@@ -98,6 +113,47 @@ properties:
   clocks:
     maxItems: 1
 
+  gpa-gpio:
+    description: GPA using GPIO1 configuration
+    $ref: /schemas/types.yaml#/definitions/uint32
+    enum:
+      - 0 # GPA using GPIO1 is disabled
+      - 1 # GPA using GPIO1
+    default: 0
+
+  in-ch-en:
+    description: Enable Input channel diagnostics for TAC54xx and TAC53xx device.
+    enum:
+      - 0 #Disable input channel diagnostics
+      - 1 #Enable input channel diagnostics
+
+  out-ch-en:
+    description: Enable Output channel diagnostics for TAC54xx and TAC53xx device
+    enum:
+      - 0 #Disable Output channel diagnostics
+      - 1 #Enable Output channel Diagnostics
+
+  incl-se-inm:
+    description: INxM pin Diagnostics Scan Selection for Single Ended Configuration
+    enum:
+      - 0 #INxM pin Diagnostics Scan Selection for Single Ended excluded for diagnosis
+      - 1 #INxM pin Diagnostics Scan Selection for Single Ended included for diagnosis
+
+  incl-ac-coup:
+    description: AC coupled channels pins Scan Selection for Diagnostics
+    enum:
+      - 0 #AC coupled channels pins Scan Selection for Diagnostics exluded for diagnosis
+      - 1 #AC coupled channels pins Scan Selection for Diagnostics included for diagnosis
+        
+  micbias-threshold:
+    description: Micbias Low and High threshold values for tac54xx and tac53xx series
+    const: <low threshold>, <high threshold>
+
+  gpa-threshold:
+    description: GPA Low and High threshold Values
+    const: <low threshold>, <high threshold>
+
+        
 required:
   - compatible
   - reg
@@ -121,7 +177,67 @@ examples:
         iovdd-supply = <&vdd_3v3_reg>;
         ti,gpios-func = <0>, <0>, <0>;
         ti,gpi1-func = <0>;
+        ti,gpios-driver = <0>, <0>, <0>;
+        ti,gpa-gpio = <0>;
+        ti,in-ch-en = <1>;
+        ti,out-ch-en = <1>;
+        ti,incl-ac-coup = <0>;
+        ti,incl-se-inm = <0>;
+        ti,gpa-threshold = <75>, <186>;
       };
     };
+  
+  - |  
+    #include <dt-bindings/gpio/gpio.h>
+    i2c {
+      #address-cells = <1>;
+      #size-cells = <0>;
+
+      tac5x1x: tac5x1x@50 {
+        compatible = "ti,tac5212";
+        reg = <0x50>;
+        #sound-dai-cells = <0>;
+        ti,vref = <0>;
+        ti,micbias-vg = <2>;
+        avdd-supply = <&vdd_3v3_reg>;
+        iovdd-supply = <&vdd_3v3_reg>;
+        ti,gpios-func = <0>, <0>, <0>;
+        ti,gpi1-func = <0>;
+        ti,gpios-driver = <0>, <0>, <0>;
+        ti,gpa-gpio = <0>;
+        ti,gpa-threshold = <75>, <186>;
+      };
+    };
+
+  - |
+    #routing for Taa series
+    simple-audio-card,routing =
+		"AIN1", "Line In",
+		"AIN2", "Line In",
+		"DIN1", "Line In",
+		"DIN2", "Line In",
+		"DIN3", "Line In",
+		"DIN4", "Line In";
+
+  - |
+    #Routing for TAD series
+    simple-audio-card,routing =
+		"DIN1", "Line In",
+		"DIN2", "Line In",
+        	"DIN3", "Line In",
+		"DIN4", "Line In";
+		"Line Out", "OUT1",
+		"Line Out", "OUT2";			
+  - |
+    #Routing for TAC series
+    simple-audio-card,routing =
+		"AIN1", "Line In",
+		"AIN2", "Line In",
+		"DIN1", "Line In",
+		"DIN2", "Line In",
+        	"DIN3", "Line In",
+		"DIN4", "Line In",
+		"Line Out", "OUT1",
+	        "Line Out", "OUT2";
 
 ...
