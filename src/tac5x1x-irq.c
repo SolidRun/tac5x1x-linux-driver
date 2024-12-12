@@ -1,4 +1,4 @@
-/*
+/* SPDX-License-Identifier: GPL-2.0
  * TAC5xxx codec driver
  *
  * Copyright (C) 2020-2024 Texas Instruments Incorporated
@@ -14,9 +14,9 @@
  */
 #include <linux/firmware.h>
 #include <linux/module.h>
+#include <linux/regmap.h>
 #include <linux/slab.h>
 #include <sound/soc.h>
-#include <linux/regmap.h>
 
 #include "tac5x1x.h"
 #include "tac5x1x-irq.h"
@@ -147,8 +147,8 @@ int tac5x1x_regmap_write(
 		struct tac5x1x_priv *tac5x1x,
 		unsigned int reg, unsigned int value)
 {
-	int nResult = 0;
 	int retry_count = 5;
+	int nResult = 0;
 
 	while (retry_count--) {
 		nResult = regmap_write(tac5x1x->regmap, reg,
@@ -167,8 +167,8 @@ static int tac5x1x_regmap_read(
 		struct tac5x1x_priv *tac5x1x,
 		unsigned int reg, unsigned int *value)
 {
-	int nResult = 0;
 	int retry_count = 5;
+	int nResult = 0;
 	int ret = -1;
 
 	ret = regmap_reinit_cache(tac5x1x->regmap, &tac5x1x_regmap);
@@ -228,9 +228,9 @@ void tac5x1x_irq_work_func(struct tac5x1x_priv *tac5x1x)
 {
 	unsigned int reg_val, array_size, i, index = 0, bit = 0;
 	int rc;
-	
+
 	dev_info(tac5x1x->dev, "%s entered\n", __func__);
- 	tac5x1x_enable_irq(tac5x1x, false);
+	tac5x1x_enable_irq(tac5x1x, false);
 	array_size =  ARRAY_SIZE(int_reg_array);
 	for (i = 0; i < array_size; i++) {
 		rc = tac5x1x_dev_read(tac5x1x, index,
@@ -239,7 +239,8 @@ void tac5x1x_irq_work_func(struct tac5x1x_priv *tac5x1x)
 			for (int j = 0; j < interrupts[i].size; j++) {
 				bit = interrupts[i].size - 1 - j;
 				if (reg_val & (1 << bit))
-					dev_info(tac5x1x->dev, "Reg: %s || %s\n",
+					dev_info(tac5x1x->dev,
+						"Reg: %s || %s\n",
 						int_reg_arr_name[i],
 						interrupts[i].names[j]);
 			}

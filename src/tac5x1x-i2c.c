@@ -14,12 +14,12 @@
 // Author: Kevin Lu <kevin-lu@ti.com>
 //
 
-#include <linux/version.h>
-#include <linux/module.h>
 #include <linux/i2c.h>
+#include <linux/module.h>
 #include <linux/of.h>
 #include <linux/regmap.h>
 #include <sound/soc.h>
+#include <linux/version.h>
 
 #include "tac5x1x.h"
 
@@ -30,16 +30,17 @@ static void tac5x1x_i2c_remove(struct i2c_client *client)
 
 static int tac5x1x_i2c_probe(struct i2c_client *i2c)
 {
-	struct regmap *regmap;
 	struct regmap_config *config = &tac5x1x_regmap;
 	const struct i2c_device_id *id;
+	struct regmap *regmap;
 	int ret = 0;
 
 	regmap = devm_regmap_init_i2c(i2c, config);
 	if (IS_ERR(regmap)) {
 		ret = PTR_ERR(regmap);
-		dev_err(&i2c->dev, "%s: failed to allocate the register map: %d\n",
-				__func__, ret);
+		dev_err(&i2c->dev,
+			"%s: failed to allocate the register map: %d\n",
+			__func__, ret);
 		goto out;
 	}
 	id = i2c_match_id(tac5x1x_id, i2c);

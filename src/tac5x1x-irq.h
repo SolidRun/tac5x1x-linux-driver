@@ -14,4 +14,5 @@ struct interrupt_info {
 	const char **names;
 	size_t size;
 };
+void tac5x1x_irq_work_func(struct tac5x1x_priv *tac5x1x);
 #endif
