@@ -2,7 +2,7 @@
 //
 // ALSA SoC Texas Instruments TAC5x1x Audio Codec
 //
-// Copyright (C) 2024 - 2025 Texas Instruments Incorporated
+// Copyright (C) 2020 - 2025 Texas Instruments Incorporated
 // https://www.ti.com
 //
 // TAC5x1x are a series of low-power and high performance mono or stereo
@@ -11,6 +11,7 @@
 // Microphone and Line In input on ADC Channel. DAC Output can be configured
 // for either Line Out or Head Phone Load.
 //
+// Author: Kokila Karuppusamy <kokila.karuppusamy@ti.com>
 // Author: Kevin Lu <kevin-lu@ti.com>
 //
 
@@ -18,8 +19,8 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/regmap.h>
-#include <sound/soc.h>
 #include <linux/version.h>
+#include <sound/soc.h>
 
 #include "tac5x1x.h"
 
@@ -33,7 +34,7 @@ static int tac5x1x_i2c_probe(struct i2c_client *i2c)
 	struct regmap_config *config = &tac5x1x_regmap;
 	const struct i2c_device_id *id;
 	struct regmap *regmap;
-	int ret = 0;
+	int ret;
 
 	regmap = devm_regmap_init_i2c(i2c, config);
 	if (IS_ERR(regmap)) {
@@ -68,5 +69,6 @@ static struct i2c_driver tac5x1x_i2c_driver = {
 module_i2c_driver(tac5x1x_i2c_driver);
 
 MODULE_DESCRIPTION("ASoC tac5x1x codec driver");
+MODULE_AUTHOR("Kokila Karuppusamy <kokila.karuppusamy@ti.com>");
 MODULE_AUTHOR("Kevin Lu <kevin-lu@ti.com>");
-MODULE_LICENSE("GPL v2");
+MODULE_LICENSE("GPL");

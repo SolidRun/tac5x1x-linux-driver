@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0
- * TAC5xxx codec driver
+ * TAC5X1X codec driver
  *
- * Copyright (C) 2020-2024 Texas Instruments Incorporated
+ * Copyright (C) 2020-2025 Texas Instruments Incorporated
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License as
@@ -148,19 +148,19 @@ int tac5x1x_regmap_write(
 		unsigned int reg, unsigned int value)
 {
 	int retry_count = 5;
-	int nResult = 0;
+	int ret;
 
 	while (retry_count--) {
-		nResult = regmap_write(tac5x1x->regmap, reg,
+		ret = regmap_write(tac5x1x->regmap, reg,
 				value);
-		if (nResult >= 0)
+		if (ret >= 0)
 			break;
 		usleep_range(5000, 5050);
 	}
 	if (retry_count == -1)
 		return 3;
 	else
-		return 0;
+		return ret;
 }
 
 static int tac5x1x_regmap_read(
@@ -168,8 +168,7 @@ static int tac5x1x_regmap_read(
 		unsigned int reg, unsigned int *value)
 {
 	int retry_count = 5;
-	int nResult = 0;
-	int ret = -1;
+	int ret;
 
 	ret = regmap_reinit_cache(tac5x1x->regmap, &tac5x1x_regmap);
 	if (ret) {
@@ -178,32 +177,31 @@ static int tac5x1x_regmap_read(
 	}
 
 	while (retry_count--) {
-		nResult = regmap_read(tac5x1x->regmap, reg,
+		ret = regmap_read(tac5x1x->regmap, reg,
 				value);
-		if (nResult >= 0)
+		if (ret >= 0)
 			break;
 		usleep_range(5000, 5050);
 	}
 	if (retry_count == -1)
 		return 3;
 	else
-		return 0;
+		return ret;
 }
 
 int tac5x1x_dev_read(struct tac5x1x_priv *tac5x1x,
 		unsigned int dev_no, unsigned int reg, unsigned int *pValue)
 {
-	int ret = 0;
+	int ret;
 
-	mutex_lock(&tac5x1x->dev_lock);
+	guard(mutex)(&tac5x1x->dev_lock);
 	if (dev_no < tac5x1x->ndev) {
-
 		ret = tac5x1x_regmap_write(tac5x1x,
 				TAC_PAGE_SELECT, 0);
 		if (ret < 0) {
 			dev_err(tac5x1x->dev, "%s, E=%d\n",
 					__func__, ret);
-			goto out;
+			return ret;
 		}
 
 		ret = tac5x1x_regmap_read(tac5x1x, reg, pValue);
@@ -215,13 +213,12 @@ int tac5x1x_dev_read(struct tac5x1x_priv *tac5x1x,
 					"read PAGE:REG 0x%02x:0x%02x,0x%02x\n",
 					TAC_PAGE_ID(reg),
 					TAC_PAGE_REG(reg), *pValue);
-	} else
+	} else {
 		dev_err(tac5x1x->dev, "%s, ERROR: no such device(%d)\n",
 				__func__, dev_no);
+	}
 
-out:
-	mutex_unlock(&tac5x1x->dev_lock);
-	return ret;
+	return 0;
 }
 
 void tac5x1x_irq_work_func(struct tac5x1x_priv *tac5x1x)
@@ -245,7 +242,7 @@ void tac5x1x_irq_work_func(struct tac5x1x_priv *tac5x1x)
 						interrupts[i].names[j]);
 			}
 		} else {
-			dev_info(tac5x1x->dev,
+			dev_err(tac5x1x->dev,
 					"%s DEV_NO%d Read Reg 0x%04x error(rc=%d)\n",
 					tac5x1x->dev_name, index,
 					int_reg_array[i], rc);
@@ -254,6 +251,7 @@ void tac5x1x_irq_work_func(struct tac5x1x_priv *tac5x1x)
 	tac5x1x_enable_irq(tac5x1x, true);
 }
 
-MODULE_AUTHOR("Texas Instruments");
+MODULE_AUTHOR("Kokila Karuppusamy <kokila.karuppusamy@ti.com>");
+MODULE_AUTHOR("Kevin Lu <kevin-lu@ti.com>");
 MODULE_DESCRIPTION("TAC5x1x Stereo Audio codec");
 MODULE_LICENSE("GPL");
