@@ -24,36 +24,28 @@
 
 #include "tac5x1x.h"
 
+static int tac5x1x_i2c_probe(struct i2c_client *i2c)
+{
+	int ret;
+	struct regmap *regmap;
+	struct regmap_config *config = &tac5x1x_regmap;
+
+	regmap = devm_regmap_init_i2c(i2c, config);
+
+	printk(KERN_INFO "[tac5x1x] %s()\n", __func__);
+	dev_info(&i2c->dev, "## %s: %s codec_type = %ld\n", __func__,
+		i2c->name, (kernel_ulong_t)dev_get_drvdata(&i2c->dev));
+
+	ret = tac5x1x_probe(&i2c->dev, regmap);
+	if (ret)
+		dev_info(&i2c->dev, "probe failed");
+
+	return ret;
+}
+
 static void tac5x1x_i2c_remove(struct i2c_client *client)
 {
 	tac5x1x_remove(&client->dev);
-}
-
-static int tac5x1x_i2c_probe(struct i2c_client *i2c)
-{
-	struct regmap_config *config = &tac5x1x_regmap;
-	const struct i2c_device_id *id;
-	struct regmap *regmap;
-	int ret;
-
-	regmap = devm_regmap_init_i2c(i2c, config);
-	if (IS_ERR(regmap)) {
-		ret = PTR_ERR(regmap);
-		dev_err(&i2c->dev,
-			"%s: failed to allocate the register map: %d\n",
-			__func__, ret);
-		goto out;
-	}
-	id = i2c_match_id(tac5x1x_id, i2c);
-	dev_set_drvdata(&i2c->dev, (void *)id->driver_data);
-
-	dev_info(&i2c->dev, "## %s: %s codec_type = %ld\n", __func__,
-		i2c->name, (kernel_ulong_t)dev_get_drvdata(&i2c->dev));
-	return tac5x1x_probe(&i2c->dev, regmap);
-out:
-	if (ret < 0)
-		tac5x1x_i2c_remove(i2c);
-	return ret;
 }
 
 static struct i2c_driver tac5x1x_i2c_driver = {
