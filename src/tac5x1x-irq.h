@@ -21,7 +21,7 @@
 #define	TAC5X1X_REG_INT_LTCH2		TAC5X1X_REG(0x1, 0x3B)
 
 struct interrupt_info {
-	const char **names;
+	const char * const *names;
 	size_t size;
 };
 

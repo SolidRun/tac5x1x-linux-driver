@@ -78,7 +78,7 @@ static const struct regmap_range_cfg tac5x1x_ranges[] = {
 	},
 };
 
-struct regmap_config tac5x1x_regmap = {
+const struct regmap_config tac5x1x_regmap = {
 	.max_register = 12 * 128,
 	.reg_bits = 8,
 	.val_bits = 8,
@@ -92,13 +92,10 @@ static void irq_work_routine(struct work_struct *work)
 	struct tac5x1x_priv *tac5x1x =
 		container_of(work, struct tac5x1x_priv, irqinfo.irq_work.work);
 
-	dev_info(tac5x1x->dev, "%s enter\n", __func__);
 
 	guard(mutex)(&tac5x1x->codec_lock);
-	if (tac5x1x->runtime_suspend) {
+	if (tac5x1x->runtime_suspend)
 		dev_dbg(tac5x1x->dev, "%s, Runtime Suspended\n", __func__);
-		dev_dbg(tac5x1x->dev, "%s leave\n", __func__);
-	}
 
 	if (tac5x1x->irq_work_func) {
 		dev_dbg(tac5x1x->dev, "Calling irq_work_func\n");

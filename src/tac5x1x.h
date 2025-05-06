@@ -271,7 +271,7 @@
 
 extern const struct of_device_id tac5x1x_of_match[];
 extern const struct i2c_device_id tac5x1x_id[];
-extern struct regmap_config tac5x1x_regmap;
+extern const struct regmap_config tac5x1x_regmap;
 
 enum tac5x1x_type {
 	TAA5212 = 0,
