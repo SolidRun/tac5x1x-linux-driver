@@ -7,11 +7,10 @@
 // Author: Kevin Lu <kevin-lu@ti.com>
 // Author: Kokila Karuppusamy <kokila.karuppusamy@ti.com>
 
-#include <linux/firmware.h>
 #include <linux/module.h>
 #include <linux/regmap.h>
-#include <linux/slab.h>
-#include <sound/soc.h>
+#include <linux/of.h>
+#include <linux/device.h>
 
 #include "tac5x1x.h"
 #include "tac5x1x-irq.h"
