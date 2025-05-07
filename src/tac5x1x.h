@@ -149,6 +149,16 @@
 #define	TAC5X1X_DIAG_CFG7		TAC5X1X_REG(1, 0x4d)
 /* Bits, masks, and shifts */
 
+#define	TAC5X1X_REG_INT_LTCH0		TAC5X1X_REG(0x1, 0x34)
+#define	TAC5X1X_REG_CHX_LTCH		TAC5X1X_REG(0x1, 0x35)
+#define	TAC5X1X_REG_IN_CH1_LTCH		TAC5X1X_REG(0x1, 0x36)
+#define	TAC5X1X_REG_IN_CH2_LTCH		TAC5X1X_REG(0x1, 0x37)
+#define	TAC5X1X_REG_OUT_CH1_LTCH	TAC5X1X_REG(0x1, 0x38)
+#define	TAC5X1X_REG_OUT_CH2_LTCH	TAC5X1X_REG(0x1, 0x39)
+#define	TAC5X1X_REG_INT_LTCH1		TAC5X1X_REG(0x1, 0x3A)
+#define	TAC5X1X_REG_INT_LTCH2		TAC5X1X_REG(0x1, 0x3B)
+
+
 /* TAC5X1X_CH_EN */
 
 #define	TAC5X1X_CH_EN_ADC_MASK		GENMASK(7, 4)
@@ -313,6 +323,11 @@ struct tac5x1x_dev {
 	bool is_loading;
 };
 
+struct interrupt_info {
+	const char * const *names;
+	size_t size;
+};
+
 struct tac5x1x_priv {
 	struct snd_soc_component *component;
 	struct regmap *regmap;
@@ -352,7 +367,6 @@ struct tac5x1x_priv {
 	void (*irq_work_func)(struct tac5x1x_priv *tac5x1x);
 };
 
-void tac5x1x_irq_work_func(struct tac5x1x_priv *tac5x1x);
 void tac5x1x_enable_irq(struct tac5x1x_priv *tac5x1x, bool is_enable);
 int tac5x1x_probe(struct device *dev, struct regmap *regmap);
 int tac5x1x_remove(struct device *dev);
