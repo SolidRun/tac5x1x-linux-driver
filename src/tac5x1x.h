@@ -367,8 +367,8 @@ struct tac5x1x_priv {
 	void (*irq_work_func)(struct tac5x1x_priv *tac5x1x);
 };
 
-void tac5x1x_enable_irq(struct tac5x1x_priv *tac5x1x, bool is_enable);
-int tac5x1x_probe(struct device *dev, struct regmap *regmap);
+int tac5x1x_probe(struct device *dev, struct regmap *regmap,
+	enum tac5x1x_type type);
 int tac5x1x_remove(struct device *dev);
 
 #endif	/* _TAC5X1X_H */

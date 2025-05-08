@@ -21,18 +21,18 @@
 #include "tac5x1x.h"
 
 const struct of_device_id tac5x1x_of_match[] = {
-	{ .compatible = "ti,taa5212" },
-	{ .compatible = "ti,taa5412" },
-	{ .compatible = "ti,tac5111" },
-	{ .compatible = "ti,tac5112" },
-	{ .compatible = "ti,tac5211" },
-	{ .compatible = "ti,tac5212" },
-	{ .compatible = "ti,tac5311" },
-	{ .compatible = "ti,tac5312" },
-	{ .compatible = "ti,tac5411" },
-	{ .compatible = "ti,tac5412" },
-	{ .compatible = "ti,tad5112" },
-	{ .compatible = "ti,tad5212" },
+	{ .compatible = "ti,taa5212", .data = (void *)TAA5212 },
+	{ .compatible = "ti,taa5412", .data = (void *)TAA5412 },
+	{ .compatible = "ti,tac5111", .data = (void *)TAC5111 },
+	{ .compatible = "ti,tac5112", .data = (void *)TAC5112 },
+	{ .compatible = "ti,tac5211", .data = (void *)TAC5211 },
+	{ .compatible = "ti,tac5212", .data = (void *)TAC5212 },
+	{ .compatible = "ti,tac5311", .data = (void *)TAC5311 },
+	{ .compatible = "ti,tac5312", .data = (void *)TAC5312 },
+	{ .compatible = "ti,tac5411", .data = (void *)TAC5411 },
+	{ .compatible = "ti,tac5412", .data = (void *)TAC5412 },
+	{ .compatible = "ti,tad5112", .data = (void *)TAD5112 },
+	{ .compatible = "ti,tad5212", .data = (void *)TAD5212 },
 	{}
 };
 MODULE_DEVICE_TABLE(of, tac5x1x_of_match);
@@ -2314,7 +2314,8 @@ static int tac5x1x_setup_regulators(struct device *dev,
 	return 0;
 }
 
-int tac5x1x_probe(struct device *dev, struct regmap *regmap)
+int tac5x1x_probe(struct device *dev, struct regmap *regmap,
+	enum tac5x1x_type type)
 {
 	struct device_node *np = dev->of_node;
 	struct tac5x1x_priv *tac5x1x;
@@ -2329,7 +2330,7 @@ int tac5x1x_probe(struct device *dev, struct regmap *regmap)
 		return -ENOMEM;
 
 	tac5x1x->dev = dev;
-	tac5x1x->codec_type = (kernel_ulong_t)dev_get_drvdata(dev);
+	tac5x1x->codec_type = type;
 	tac5x1x->regmap = regmap;
 	tac5x1x->ndev = 1;
 

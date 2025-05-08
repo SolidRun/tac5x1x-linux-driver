@@ -24,15 +24,18 @@
 static int tac5x1x_i2c_probe(struct i2c_client *i2c)
 {
 	int ret;
+	enum tac5x1x_type type;
 	struct regmap *regmap;
 	const struct regmap_config *config = &tac5x1x_regmap;
 
 	regmap = devm_regmap_init_i2c(i2c, config);
+	type = (uintptr_t)i2c_get_match_data(i2c);
 
-	dev_info(&i2c->dev, "probing %s codec_type = %ld\n",
-		i2c->name, (kernel_ulong_t)dev_get_drvdata(&i2c->dev));
 
-	ret = tac5x1x_probe(&i2c->dev, regmap);
+	dev_info(&i2c->dev, "probing %s codec_type = %d\n",
+		i2c->name, type);
+
+	ret = tac5x1x_probe(&i2c->dev, regmap, type);
 	if (ret)
 		dev_err(&i2c->dev, "probe failed");
 
