@@ -1095,6 +1095,8 @@ static const struct snd_soc_dapm_widget taa5x1x_dapm_widgets[] = {
 			&tx_ch1_asi_switch),
 
 	SND_SOC_DAPM_MICBIAS("Mic Bias", TAC5X1X_PWR_CFG, 5, 0),
+	SND_SOC_DAPM_SWITCH("ASI_TX_CH2_EN", SND_SOC_NOPM, 0, 0,
+			&tx_ch2_asi_switch),
 };
 
 static const struct snd_soc_dapm_widget tad5xx_dapm_widgets[] = {
@@ -1141,8 +1143,6 @@ static const struct snd_soc_dapm_widget taa5x12_dapm_widgets[] = {
 
 	SND_SOC_DAPM_ADC("CH2_ADC_EN", "CH2 Capture", TAC5X1X_CH_EN, 6, 0),
 
-	SND_SOC_DAPM_SWITCH("ASI_TX_CH2_EN", SND_SOC_NOPM, 0, 0,
-			&tx_ch2_asi_switch),
 };
 
 static const struct snd_soc_dapm_widget tad5x12_dapm_widgets[] = {
