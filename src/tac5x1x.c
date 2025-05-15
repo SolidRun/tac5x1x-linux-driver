@@ -1083,10 +1083,10 @@ static const struct snd_soc_dapm_widget taa5x1x_dapm_widgets[] = {
 	/* ADC1 */
 	SND_SOC_DAPM_INPUT("AIN1"),
 
-	SND_SOC_DAPM_MUX("ADC1 Full-Scale Capture Switch", SND_SOC_NOPM, 0, 0,
+	SND_SOC_DAPM_MUX("ADC1 Full-Scale", SND_SOC_NOPM, 0, 0,
 			tac5x1x_dapm_adc1_fscale_control),
 
-	SND_SOC_DAPM_MUX("ADC1 Config Capture Switch", SND_SOC_NOPM, 0, 0,
+	SND_SOC_DAPM_MUX("ADC1 Config", SND_SOC_NOPM, 0, 0,
 			tac5x1x_dapm_adc1_config_control),
 
 	SND_SOC_DAPM_ADC("CH1_ADC_EN", "CH1 Capture", TAC5X1X_CH_EN, 7, 0),
@@ -1135,10 +1135,10 @@ static const struct snd_soc_dapm_widget taa5x12_dapm_widgets[] = {
 	/* ADC2 */
 	SND_SOC_DAPM_INPUT("AIN2"),
 
-	SND_SOC_DAPM_MUX("ADC2 Full-Scale Capture Switch", SND_SOC_NOPM, 0, 0,
+	SND_SOC_DAPM_MUX("ADC2 Full-Scale", SND_SOC_NOPM, 0, 0,
 			tac5x1x_dapm_adc2_fscale_control),
 
-	SND_SOC_DAPM_MUX("ADC2 Config Capture Switch", SND_SOC_NOPM, 0, 0,
+	SND_SOC_DAPM_MUX("ADC2 Config", SND_SOC_NOPM, 0, 0,
 			tac5x1x_dapm_adc2_config_control),
 
 	SND_SOC_DAPM_ADC("CH2_ADC_EN", "CH2 Capture", TAC5X1X_CH_EN, 6, 0),
@@ -1175,9 +1175,9 @@ static const struct snd_soc_dapm_widget tac5x1x_dapm_pdm_widgets[] = {
 	SND_SOC_DAPM_INPUT("DIN3"),
 	SND_SOC_DAPM_INPUT("DIN4"),
 
-	SND_SOC_DAPM_MUX("PDM ch1 & ch2 Datain Select Capture Switch",
+	SND_SOC_DAPM_MUX("PDM ch1 & ch2 Datain Select",
 			SND_SOC_NOPM, 0, 0, pdm_12_pin_controls),
-	SND_SOC_DAPM_MUX("PDM ch3 & ch4 Datain Select Capture Switch",
+	SND_SOC_DAPM_MUX("PDM ch3 & ch4 Datain Select",
 			SND_SOC_NOPM, 0, 0, pdm_34_pin_controls),
 
 	SND_SOC_DAPM_ADC("CH1_PDM_EN", "PDM CH1 Capture", TAC5X1X_CH_EN, 7, 0),
@@ -1192,18 +1192,18 @@ static const struct snd_soc_dapm_widget tac5x1x_dapm_pdm_widgets[] = {
 };
 
 static const struct snd_soc_dapm_widget tac5x1x_common_dapm_widgets[] = {
-	SND_SOC_DAPM_MUX("IN1 Source Mux Capture Switch", SND_SOC_NOPM, 0, 0,
+	SND_SOC_DAPM_MUX("IN1 Source Mux", SND_SOC_NOPM, 0, 0,
 			tac5x1x_dapm_in1_source_control),
-	SND_SOC_DAPM_MUX("IN2 Source Mux Capture Switch", SND_SOC_NOPM, 0, 0,
+	SND_SOC_DAPM_MUX("IN2 Source Mux", SND_SOC_NOPM, 0, 0,
 			tac5x1x_dapm_in2_source_control),
 	SND_SOC_DAPM_PGA("ADC Power", TAC5X1X_PWR_CFG, 7, 0, NULL, 0),
 	SND_SOC_DAPM_AIF_OUT("AIF OUT", "ASI Capture", 0, SND_SOC_NOPM, 0, 0),
 };
 
 static const struct snd_soc_dapm_widget tad5x1x_common_dapm_widgets[] = {
-	SND_SOC_DAPM_MUX("IN1 Source Mux Capture Switch", SND_SOC_NOPM, 0, 0,
+	SND_SOC_DAPM_MUX("IN1 Source Mux", SND_SOC_NOPM, 0, 0,
 			tad5x1x_dapm_in1_source_control),
-	SND_SOC_DAPM_MUX("IN2 Source Mux Capture Switch", SND_SOC_NOPM, 0, 0,
+	SND_SOC_DAPM_MUX("IN2 Source Mux", SND_SOC_NOPM, 0, 0,
 			tad5x1x_dapm_in2_source_control),
 	SND_SOC_DAPM_PGA("ADC Power", TAC5X1X_PWR_CFG, 7, 0, NULL, 0),
 	SND_SOC_DAPM_AIF_OUT("AIF OUT", "ASI Capture", 0, SND_SOC_NOPM, 0, 0),
@@ -1211,26 +1211,25 @@ static const struct snd_soc_dapm_widget tad5x1x_common_dapm_widgets[] = {
 
 static const struct snd_soc_dapm_route taa5x1x_dapm_routes[] = {
 	/* ADC channel1 */
-	{"IN1 Source Mux Capture Switch", "Analog", "AIN1"},
-	{"IN2 Source Mux Capture Switch", "Analog",
-		"IN1 Source Mux Capture Switch"},
+	{"IN1 Source Mux", "Analog", "AIN1"},
+	{"IN2 Source Mux", "Analog",
+		"IN1 Source Mux"},
 
-	{"CH1_ADC_EN", NULL, "IN2 Source Mux Capture Switch"},
+	{"CH1_ADC_EN", NULL, "IN2 Source Mux"},
 	{"ASI_TX_CH1_EN", "Capture Switch", "CH1_ADC_EN"},
 
-	{"ADC1 Config Capture Switch", "Differential", "ASI_TX_CH1_EN"},
-	{"ADC1 Config Capture Switch", "Single-ended", "ASI_TX_CH1_EN"},
-	{"ADC1 Config Capture Switch", "Single-ended mux INxP",
+	{"ADC1 Config", "Differential", "ASI_TX_CH1_EN"},
+	{"ADC1 Config", "Single-ended", "ASI_TX_CH1_EN"},
+	{"ADC1 Config", "Single-ended mux INxP",
 		"ASI_TX_CH1_EN"},
-	{"ADC1 Config Capture Switch", "Single-ended mux INxM",
+	{"ADC1 Config", "Single-ended mux INxM",
 		"ASI_TX_CH1_EN"},
 
-	{"ADC1 Full-Scale Capture Switch", "2/10-VRMS",
-		"ADC1 Config Capture Switch"},
-	{"ADC1 Full-Scale Capture Switch", "4/5-VRMS",
-		"ADC1 Config Capture Switch"},
-
-	{"Mic Bias", NULL, "ADC1 Full-Scale Capture Switch"},
+	{"ADC1 Full-Scale", "2/10-VRMS",
+		"ADC1 Config"},
+	{"ADC1 Full-Scale", "4/5-VRMS",
+		"ADC1 Config"},
+	{"Mic Bias", NULL, "ADC1 Full-Scale"},
 
 };
 
@@ -1268,14 +1267,14 @@ static const struct snd_soc_dapm_route taa5x12_dapm_routes[] = {
 
 	{"ASI_TX_CH2_EN", "Capture Switch", "CH2_ADC_EN"},
 
-	{"ADC2 Config Capture Switch", "Differential", "ASI_TX_CH2_EN"},
-	{"ADC2 Config Capture Switch", "Single-ended", "ASI_TX_CH2_EN"},
-	{"ADC2 Full-Scale Capture Switch", "2/10-VRMS",
-		"ADC2 Config Capture Switch"},
-	{"ADC2 Full-Scale Capture Switch", "4/5-VRMS",
-		"ADC2 Config Capture Switch"},
+	{"ADC2 Config", "Differential", "ASI_TX_CH2_EN"},
+	{"ADC2 Config", "Single-ended", "ASI_TX_CH2_EN"},
+	{"ADC2 Full-Scale", "2/10-VRMS",
+		"ADC2 Config"},
+	{"ADC2 Full-Scale", "4/5-VRMS",
+		"ADC2 Config"},
 
-	{"Mic Bias", NULL, "ADC2 Full-Scale Capture Switch"},
+	{"Mic Bias", NULL, "ADC2 Full-Scale"},
 };
 
 static const struct snd_soc_dapm_route tad5x12_dapm_routes[] = {
@@ -1307,22 +1306,22 @@ static const struct snd_soc_dapm_route tad5x12_dapm_routes[] = {
 
 static const struct snd_soc_dapm_route tac5x1x_dapm_pdm_routes[] = {
 	/* PDM channel1 & Channel2 */
-	{"IN1 Source Mux Capture Switch", "PDM", "DIN1"},
-	{"IN2 Source Mux Capture Switch", "PDM", "DIN2"},
+	{"IN1 Source Mux", "PDM", "DIN1"},
+	{"IN2 Source Mux", "PDM", "DIN2"},
 
 	{"ASI_TX_CH1_EN", "Capture Switch",
-		"IN1 Source Mux Capture Switch"},
+		"IN1 Source Mux"},
 	{"ASI_TX_CH2_EN", "Capture Switch",
-		"IN2 Source Mux Capture Switch"},
+		"IN2 Source Mux"},
 
 	{"CH1_PDM_EN", NULL, "ASI_TX_CH1_EN"},
 	{"CH2_PDM_EN", NULL, "ASI_TX_CH2_EN"},
 
-	{"PDM ch1 & ch2 Datain Select Capture Switch", "GPIO1", "CH1_PDM_EN"},
-	{"PDM ch1 & ch2 Datain Select Capture Switch", "GPIO2", "CH1_PDM_EN"},
-	{"PDM ch1 & ch2 Datain Select Capture Switch", "GPI1", "CH1_PDM_EN"},
+	{"PDM ch1 & ch2 Datain Select", "GPIO1", "CH1_PDM_EN"},
+	{"PDM ch1 & ch2 Datain Select", "GPIO2", "CH1_PDM_EN"},
+	{"PDM ch1 & ch2 Datain Select", "GPI1", "CH1_PDM_EN"},
 
-	{"ADC Power", NULL, "PDM ch1 & ch2 Datain Select Capture Switch"},
+	{"ADC Power", NULL, "PDM ch1 & ch2 Datain Select"},
 
 	/* PDM channel3 & Channel4 */
 	{"ASI_TX_CH3_EN", "Capture Switch", "DIN3"},
@@ -1331,11 +1330,11 @@ static const struct snd_soc_dapm_route tac5x1x_dapm_pdm_routes[] = {
 	{"CH3_PDM_EN", NULL, "ASI_TX_CH3_EN"},
 	{"CH4_PDM_EN", NULL, "ASI_TX_CH4_EN"},
 
-	{"PDM ch3 & ch4 Datain Select Capture Switch", "GPIO1", "CH3_PDM_EN"},
-	{"PDM ch3 & ch4 Datain Select Capture Switch", "GPIO2", "CH3_PDM_EN"},
-	{"PDM ch3 & ch4 Datain Select Capture Switch", "GPI1", "CH3_PDM_EN"},
+	{"PDM ch3 & ch4 Datain Select", "GPIO1", "CH3_PDM_EN"},
+	{"PDM ch3 & ch4 Datain Select", "GPIO2", "CH3_PDM_EN"},
+	{"PDM ch3 & ch4 Datain Select", "GPI1", "CH3_PDM_EN"},
 
-	{"ADC Power", NULL, "PDM ch3 & ch4 Datain Select Capture Switch"},
+	{"ADC Power", NULL, "PDM ch3 & ch4 Datain Select"},
 	{"AIF OUT", NULL, "ADC Power"},
 };
 
