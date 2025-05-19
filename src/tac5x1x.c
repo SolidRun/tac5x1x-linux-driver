@@ -1099,11 +1099,18 @@ static const struct snd_soc_dapm_widget taa5x1x_dapm_widgets[] = {
 			&tx_ch2_asi_switch),
 };
 
+
+static const struct snd_kcontrol_new tad5x1x_snd_pdm_controls[] = {
+	SOC_ENUM("ASI_TX_CH1_SLOT Capture Switch", tx_ch1_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH2_SLOT Capture Switch", tx_ch2_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH3_SLOT Capture Switch", tx_ch3_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH4_SLOT Capture Switch", tx_ch4_slot_select_enum),
+};
+
 static const struct snd_soc_dapm_widget tad5xx_dapm_widgets[] = {
-	/* ADC1 */
+	/* pdm capture */
 	SND_SOC_DAPM_SWITCH("ASI_TX_CH1_EN", SND_SOC_NOPM, 0, 0,
 			&tx_ch1_asi_switch),
-
 	SND_SOC_DAPM_SWITCH("ASI_TX_CH2_EN", SND_SOC_NOPM, 0, 0,
 			&tx_ch2_asi_switch),
 };
@@ -1780,6 +1787,12 @@ static int tac5x1x_add_controls(struct snd_soc_component *component)
 		ret = snd_soc_add_component_controls(
 			component, tad5x12_snd_controls,
 			ARRAY_SIZE(tad5x12_snd_controls));
+		if (ret)
+			return ret;
+
+		ret = snd_soc_add_component_controls(
+			component, tad5x1x_snd_pdm_controls,
+			ARRAY_SIZE(tad5x1x_snd_pdm_controls));
 		if (ret)
 			return ret;
 		break;
