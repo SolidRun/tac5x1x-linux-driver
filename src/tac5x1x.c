@@ -1996,7 +1996,7 @@ static s32 tac5x1x_add_widgets(struct snd_soc_component *component)
 		break;
 	}
 
-	if (!(tac5x1x->codec_type == TAD5212) || tac5x1x->codec_type == TAD5112) {
+	if (!(tac5x1x->codec_type == TAD5212 || tac5x1x->codec_type == TAD5112)) {
 		ret = snd_soc_dapm_new_controls(dapm, tac5x1x_common_dapm_widgets,
 						ARRAY_SIZE(tac5x1x_common_dapm_widgets));
 		if (ret)
