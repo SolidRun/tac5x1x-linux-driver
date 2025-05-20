@@ -32,9 +32,8 @@ static int tac5x1x_i2c_probe(struct i2c_client *i2c)
 	regmap = devm_regmap_init_i2c(i2c, config);
 	type = (uintptr_t)i2c_get_match_data(i2c);
 
-
 	dev_info(&i2c->dev, "probing %s codec_type = %d\n",
-		i2c->name, type);
+		 i2c->name, type);
 
 	ret = tac5x1x_probe(&i2c->dev, regmap, type);
 	if (ret)

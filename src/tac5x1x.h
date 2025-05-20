@@ -22,9 +22,9 @@
 
 /*PAGE Control Register (available in page0 of each book) */
 #define	TAC_PAGE_SELECT		0x00
-#define	TAC_PAGE_ID(reg)	(reg / 128)
-#define	TAC_PAGE_REG(reg)	(reg % 128)
-#define	TAC5X1X_REG(page, reg)	((page * 128) + reg)
+#define	TAC_PAGE_ID(reg)	((reg) / 128)
+#define	TAC_PAGE_REG(reg)	((reg) % 128)
+#define	TAC5X1X_REG(page, reg)	(((page) * 128) + (reg))
 
 #define	TAC_PAGE1_SELECT	0x01
 #define	TAC5X1X_PGSEL		TAC5X1X_REG(0, 0x0)
@@ -159,7 +159,6 @@
 #define	TAC5X1X_REG_INT_LTCH1	TAC5X1X_REG(0x1, 0x3A)
 #define	TAC5X1X_REG_INT_LTCH2	TAC5X1X_REG(0x1, 0x3B)
 
-
 /* TAC5X1X_CH_EN */
 
 #define	TAC5X1X_CH_EN_ADC_MASK	GENMASK(7, 4)
@@ -237,8 +236,8 @@
 #define	TAC5X1X_GPI1_DEFAULT_VAL	0x00
 #define	TAC5X1X_GPO1_DEFAULT_VAL	0x00
 
-#define	TAC5X1X_GPIOx_CFG_MASK	0xf0
-#define	TAC5X1X_GPIOx_DRV_MASK	0x07
+#define	TAC5X1X_GPIOX_CFG_MASK	0xf0
+#define	TAC5X1X_GPIOX_DRV_MASK	0x07
 
 #define	TAC5X1X_GPIO_DISABLE	0
 #define	TAC5X1X_GPIO_GPI	1
@@ -298,7 +297,7 @@ enum tac5x1x_type {
 };
 
 int tac5x1x_probe(struct device *dev, struct regmap *regmap,
-	enum tac5x1x_type type);
+		  enum tac5x1x_type type);
 int tac5x1x_remove(struct device *dev);
 
 #endif	/* _TAC5X1X_H */
