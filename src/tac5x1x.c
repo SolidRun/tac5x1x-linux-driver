@@ -6,6 +6,8 @@
 //
 // Author: Kevin Lu <kevin-lu@ti.com>
 // Author: Kokila Karuppusamy <kokila.karuppusamy@ti.com>
+// Maintainer: Niranjan H Y <niranjan.hy@ti.com>
+//
 
 #include <linux/module.h>
 #include <linux/of.h>
@@ -19,6 +21,74 @@
 #include <sound/tlv.h>
 
 #include "tac5x1x.h"
+
+struct tac5x1x_setup_gpio {
+	int gpio_func[3];
+	int gpio_drive[3];
+	int gpi1_func;
+	int gpa_gpio;
+};
+
+struct tac5x1x_input_diag_config {
+	int in_ch_en;
+	int out_ch_en;
+	int incl_se_inm;
+	int incl_ac_coup;
+};
+
+struct tac5x1x_irqinfo {
+	struct delayed_work irq_work;
+	int irq_gpio;
+	int irq;
+	bool irq_enable;
+};
+
+struct tac5x1x_dev {
+	unsigned int addr;
+	bool is_loading;
+};
+
+struct interrupt_info {
+	const char * const *names;
+	size_t size;
+};
+
+struct tac5x1x_priv {
+	struct snd_soc_component *component;
+	struct regmap *regmap;
+	struct i2c_client *client;
+	struct device *dev;
+	enum tac5x1x_type codec_type;
+	bool pll_setup;
+	int irq;
+	int vref_vg;
+	int adc_en;
+	int dac_en;
+	int micbias_en;
+	int micbias_vg;
+	int agc_en;
+	int uad_en;
+	int vad_en;
+	int uag_en;
+	int dac_mute;
+	int dac_dig_vol[4];
+	int dac_chns;
+	u32 sysclk;
+	int ndev;
+	int micbias_threshold[2];
+	int gpa_threshold[2];
+	unsigned char dev_name[20];
+	struct snd_soc_jack *jack;
+	struct regulator *supply_avdd;
+	struct regulator *supply_iovdd;
+	struct tac5x1x_setup_gpio *gpio_setup;
+	struct tac5x1x_irqinfo irqinfo;
+	/* mutex to prevent simulataneous device read */
+	struct mutex dev_lock;
+	struct tac5x1x_dev tac5x1x_dev[2];
+	struct tac5x1x_input_diag_config input_diag_config;
+	void (*irq_work_func)(struct tac5x1x_priv *tac5x1x);
+};
 
 const struct of_device_id tac5x1x_of_match[] = {
 	{ .compatible = "ti,taa5212", .data = (void *)TAA5212 },
@@ -176,14 +246,14 @@ static const struct interrupt_info interrupts[] = {
 };
 
 static int tac5x1x_regmap_write(struct tac5x1x_priv *tac5x1x,
-		unsigned int reg, unsigned int value)
+				unsigned int reg, unsigned int value)
 {
-	int retry_count = 5;
 	int ret;
+	int retry_count = 5;
 
 	while (retry_count--) {
 		ret = regmap_write(tac5x1x->regmap, reg,
-				value);
+				   value);
 		if (ret >= 0)
 			break;
 		usleep_range(5000, 5050);
@@ -195,10 +265,10 @@ static int tac5x1x_regmap_write(struct tac5x1x_priv *tac5x1x,
 }
 
 static int tac5x1x_regmap_read(struct tac5x1x_priv *tac5x1x,
-		unsigned int reg, unsigned int *value)
+			       unsigned int reg, unsigned int *value)
 {
-	int retry_count = 5;
 	int ret;
+	int retry_count = 5;
 
 	ret = regmap_reinit_cache(tac5x1x->regmap, &tac5x1x_regmap);
 	if (ret) {
@@ -208,7 +278,7 @@ static int tac5x1x_regmap_read(struct tac5x1x_priv *tac5x1x,
 
 	while (retry_count--) {
 		ret = regmap_read(tac5x1x->regmap, reg,
-				value);
+					value);
 		if (ret >= 0)
 			break;
 		usleep_range(5000, 5050);
@@ -318,10 +388,6 @@ static void irq_work_routine(struct work_struct *work)
 	struct tac5x1x_priv *tac5x1x =
 		container_of(work, struct tac5x1x_priv, irqinfo.irq_work.work);
 
-	guard(mutex)(&tac5x1x->codec_lock);
-	if (tac5x1x->runtime_suspend)
-		dev_dbg(tac5x1x->dev, "%s, Runtime Suspended\n", __func__);
-
 	if (tac5x1x->irq_work_func) {
 		dev_dbg(tac5x1x->dev, "Calling irq_work_func\n");
 		tac5x1x->irq_work_func(tac5x1x);
@@ -347,7 +413,6 @@ static int tac5x1x_register_interrupt(struct tac5x1x_priv *tac5x1x)
 	int ret;
 
 	mutex_init(&tac5x1x->dev_lock);
-	mutex_init(&tac5x1x->codec_lock);
 	tac5x1x->irqinfo.irq = of_irq_get(np, 0);
 	INIT_DELAYED_WORK(&tac5x1x->irqinfo.irq_work, irq_work_routine);
 
@@ -1880,6 +1945,7 @@ static int tac5x1x_add_ip_diag_controls(struct snd_soc_component *component)
 
 	return ret;
 };
+
 static int tac5x1x_add_widgets(struct snd_soc_component *component)
 {
 	struct tac5x1x_priv *tac5x1x =
@@ -2041,8 +2107,12 @@ static int tac5x1x_soc_suspend(struct snd_soc_component *component)
 	struct tac5x1x_priv *tac5x1x =
 		snd_soc_component_get_drvdata(component);
 
+	regcache_cache_only(tac5x1x->regmap, true);
+	regcache_mark_dirty(tac5x1x->regmap);
+
 	regulator_disable(tac5x1x->supply_avdd);
 	regulator_disable(tac5x1x->supply_iovdd);
+
 	return 0;
 }
 
@@ -2051,6 +2121,9 @@ static int tac5x1x_soc_resume(struct snd_soc_component *component)
 	struct tac5x1x_priv *tac5x1x =
 		snd_soc_component_get_drvdata(component);
 	int ret;
+
+	regcache_cache_only(tac5x1x->regmap, false);
+	snd_soc_component_cache_sync(component);
 
 	ret = regulator_enable(tac5x1x->supply_avdd);
 	if (ret) {
@@ -2399,6 +2472,7 @@ int tac5x1x_probe(struct device *dev, struct regmap *regmap,
 		break;
 	}
 	return 0;
+
 err_disable_regulators:
 	tac5x1x_disable_regulators(tac5x1x);
 
@@ -2415,13 +2489,11 @@ int tac5x1x_remove(struct device *dev)
 		dev_info(tac5x1x->dev, "Cancelled IRQ\n");
 		free_irq(tac5x1x->irqinfo.irq, tac5x1x);
 		mutex_destroy(&tac5x1x->dev_lock);
-		mutex_destroy(&tac5x1x->codec_lock);
 	}
 	return 0;
 }
 EXPORT_SYMBOL(tac5x1x_remove);
 
 MODULE_DESCRIPTION("ASoC tac5x1x codec driver");
-MODULE_AUTHOR("Kevin Lu <kevin-lu@ti.com>");
-MODULE_AUTHOR("Kokila Karuppusamy <kokila.karuppusamy@ti.com>");
+MODULE_AUTHOR("Texas Instruments");
 MODULE_LICENSE("GPL");

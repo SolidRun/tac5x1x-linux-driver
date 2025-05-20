@@ -11,8 +11,9 @@
 // Microphone and Line In input on ADC Channel. DAC Output can be configured
 // for either Line Out or Head Phone Load.
 //
-// Author: Kokila Karuppusamy <kokila.karuppusamy@ti.com>
 // Author: Kevin Lu <kevin-lu@ti.com>
+// Author: Kokila Karuppusamy <kokila.karuppusamy@ti.com>
+// Maintainer: Niranjan H Y <niranjan.hy@ti.com>
 //
 
 #include <linux/i2c.h>
@@ -60,6 +61,5 @@ static struct i2c_driver tac5x1x_i2c_driver = {
 module_i2c_driver(tac5x1x_i2c_driver);
 
 MODULE_DESCRIPTION("ASoC tac5x1x codec driver");
-MODULE_AUTHOR("Kokila Karuppusamy <kokila.karuppusamy@ti.com>");
-MODULE_AUTHOR("Kevin Lu <kevin-lu@ti.com>");
+MODULE_AUTHOR("Texas Instruments");
 MODULE_LICENSE("GPL");
