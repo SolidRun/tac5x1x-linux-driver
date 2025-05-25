@@ -6,7 +6,7 @@
 //
 // Author: Kevin Lu <kevin-lu@ti.com>
 // Author: Kokila Karuppusamy <kokila.karuppusamy@ti.com>
-// Maintainer: Niranjan H Y <niranjan.hy@ti.com>
+// Author: Niranjan H Y <niranjan.hy@ti.com>
 //
 
 #include <linux/module.h>

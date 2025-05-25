@@ -5,9 +5,9 @@
  *
  * Copyright (C) 2024-2025 Texas Instruments Incorporated - https://www.ti.com
  *
- * Author: Kokila Karuppusamy <kokila.karuppusamy@ti.com>
  * Author: Kevin Lu <kevin-lu@ti.com>
- * Maintainer: Niranjan H Y <niranjan.hy@ti.com>
+ * Author: Kokila Karuppusamy <kokila.karuppusamy@ti.com>
+ * Author: Niranjan H Y <niranjan.hy@ti.com>
  */
 
 #ifndef _TAC5X1X_H
