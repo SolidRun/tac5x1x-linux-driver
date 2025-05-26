@@ -816,10 +816,6 @@ static const struct snd_kcontrol_new tx_ch1_asi_switch =
 	SOC_DAPM_SINGLE("Capture Switch", TAC5X1X_PASITXCH1, 5, 1, 0);
 static const struct snd_kcontrol_new tx_ch2_asi_switch =
 	SOC_DAPM_SINGLE("Capture Switch", TAC5X1X_PASITXCH2, 5, 1, 0);
-static const struct snd_kcontrol_new tx_pdm_ch1_asi_switch =
-	SOC_DAPM_SINGLE("Capture Switch", TAC5X1X_PASITXCH1, 5, 1, 0);
-static const struct snd_kcontrol_new tx_pdm_ch2_asi_switch =
-	SOC_DAPM_SINGLE("Capture Switch", TAC5X1X_PASITXCH2, 5, 1, 0);
 static const struct snd_kcontrol_new tx_ch3_asi_switch =
 	SOC_DAPM_SINGLE("Capture Switch", TAC5X1X_PASITXCH3, 5, 1, 0);
 static const struct snd_kcontrol_new tx_ch4_asi_switch =
@@ -1102,12 +1098,6 @@ static const struct snd_kcontrol_new tac5x12_impedance_controls[] = {
 static const struct snd_kcontrol_new tac5x12_tolerance_controls[] = {
 	SOC_ENUM("ADC1 Common-mode Tolerance Capture Switch",
 		 tac5x1x_adc1_tolerance_enum),
-	SOC_ENUM("ADC2 Common-mode Tolerance Capture Switch",
-		 tac5x1x_adc2_tolerance_enum),
-};
-
-static const struct snd_kcontrol_new tac5x12_controls[] = {
-	SOC_ENUM("ADC2 Impedance Select Capture Switch", adc2_resistor_enum),
 	SOC_ENUM("ADC2 Common-mode Tolerance Capture Switch",
 		 tac5x1x_adc2_tolerance_enum),
 };
