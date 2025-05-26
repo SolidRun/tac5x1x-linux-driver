@@ -56,7 +56,6 @@ struct interrupt_info {
 struct tac5x1x_priv {
 	struct snd_soc_component *component;
 	struct regmap *regmap;
-	struct i2c_client *client;
 	struct device *dev;
 	enum tac5x1x_type codec_type;
 	bool pll_setup;
@@ -89,40 +88,6 @@ struct tac5x1x_priv {
 	struct tac5x1x_input_diag_config input_diag_config;
 	void (*irq_work_func)(struct tac5x1x_priv *tac5x1x);
 };
-
-const struct of_device_id tac5x1x_of_match[] = {
-	{ .compatible = "ti,taa5212", .data = (void *)TAA5212 },
-	{ .compatible = "ti,taa5412", .data = (void *)TAA5412 },
-	{ .compatible = "ti,tac5111", .data = (void *)TAC5111 },
-	{ .compatible = "ti,tac5112", .data = (void *)TAC5112 },
-	{ .compatible = "ti,tac5211", .data = (void *)TAC5211 },
-	{ .compatible = "ti,tac5212", .data = (void *)TAC5212 },
-	{ .compatible = "ti,tac5311", .data = (void *)TAC5311 },
-	{ .compatible = "ti,tac5312", .data = (void *)TAC5312 },
-	{ .compatible = "ti,tac5411", .data = (void *)TAC5411 },
-	{ .compatible = "ti,tac5412", .data = (void *)TAC5412 },
-	{ .compatible = "ti,tad5112", .data = (void *)TAD5112 },
-	{ .compatible = "ti,tad5212", .data = (void *)TAD5212 },
-	{}
-};
-MODULE_DEVICE_TABLE(of, tac5x1x_of_match);
-
-const struct i2c_device_id tac5x1x_id[] = {
-	{ "taa5212", TAA5212 },
-	{ "taa5412", TAA5412 },
-	{ "tac5111", TAC5111 },
-	{ "tac5112", TAC5112 },
-	{ "tac5211", TAC5211 },
-	{ "tac5212", TAC5212 },
-	{ "tac5311", TAC5311 },
-	{ "tac5312", TAC5312 },
-	{ "tac5411", TAC5411 },
-	{ "tac5412", TAC5412 },
-	{ "tad5112", TAD5112 },
-	{ "tad5212", TAD5212 },
-	{}
-};
-MODULE_DEVICE_TABLE(i2c, tac5x1x_id);
 
 static const char * const int_ltch0[] = {
 	"Clock Error",
@@ -383,6 +348,7 @@ const struct regmap_config tac5x1x_regmap = {
 	.ranges = tac5x1x_ranges,
 	.num_ranges = ARRAY_SIZE(tac5x1x_ranges),
 };
+EXPORT_SYMBOL(tac5x1x_regmap);
 
 static void irq_work_routine(struct work_struct *work)
 {
@@ -2418,6 +2384,24 @@ s32 tac5x1x_remove(struct device *dev)
 	return 0;
 }
 EXPORT_SYMBOL(tac5x1x_remove);
+
+const struct of_device_id tac5x1x_of_match[] = {
+	{ .compatible = "ti,taa5212", .data = (void *)TAA5212 },
+	{ .compatible = "ti,taa5412", .data = (void *)TAA5412 },
+	{ .compatible = "ti,tac5111", .data = (void *)TAC5111 },
+	{ .compatible = "ti,tac5112", .data = (void *)TAC5112 },
+	{ .compatible = "ti,tac5211", .data = (void *)TAC5211 },
+	{ .compatible = "ti,tac5212", .data = (void *)TAC5212 },
+	{ .compatible = "ti,tac5311", .data = (void *)TAC5311 },
+	{ .compatible = "ti,tac5312", .data = (void *)TAC5312 },
+	{ .compatible = "ti,tac5411", .data = (void *)TAC5411 },
+	{ .compatible = "ti,tac5412", .data = (void *)TAC5412 },
+	{ .compatible = "ti,tad5112", .data = (void *)TAD5112 },
+	{ .compatible = "ti,tad5212", .data = (void *)TAD5212 },
+	{}
+};
+EXPORT_SYMBOL_GPL(tac5x1x_of_match);
+MODULE_DEVICE_TABLE(of, tac5x1x_of_match);
 
 MODULE_DESCRIPTION("ASoC tac5x1x codec driver");
 MODULE_AUTHOR("Texas Instruments");

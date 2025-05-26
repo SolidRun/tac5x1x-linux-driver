@@ -22,6 +22,23 @@
 
 #include "tac5x1x.h"
 
+static const struct i2c_device_id tac5x1x_id[] = {
+	{ "taa5212", TAA5212 },
+	{ "taa5412", TAA5412 },
+	{ "tac5111", TAC5111 },
+	{ "tac5112", TAC5112 },
+	{ "tac5211", TAC5211 },
+	{ "tac5212", TAC5212 },
+	{ "tac5311", TAC5311 },
+	{ "tac5312", TAC5312 },
+	{ "tac5411", TAC5411 },
+	{ "tac5412", TAC5412 },
+	{ "tad5112", TAD5112 },
+	{ "tad5212", TAD5212 },
+	{}
+};
+MODULE_DEVICE_TABLE(i2c, tac5x1x_id);
+
 static int tac5x1x_i2c_probe(struct i2c_client *i2c)
 {
 	int ret;

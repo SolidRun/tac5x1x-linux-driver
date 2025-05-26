@@ -277,10 +277,6 @@
 #define	TAC5X1X_VERF_2_5V	1
 #define	TAC5X1X_VERF_1_375V	2
 
-extern const struct of_device_id tac5x1x_of_match[];
-extern const struct i2c_device_id tac5x1x_id[];
-extern const struct regmap_config tac5x1x_regmap;
-
 enum tac5x1x_type {
 	TAA5212 = 0,
 	TAA5412,
@@ -295,6 +291,9 @@ enum tac5x1x_type {
 	TAD5112,
 	TAD5212,
 };
+
+extern const struct regmap_config tac5x1x_regmap;
+extern const struct of_device_id tac5x1x_of_match[];
 
 int tac5x1x_probe(struct device *dev, struct regmap *regmap,
 		  enum tac5x1x_type type);
