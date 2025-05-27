@@ -177,7 +177,7 @@ static const char * const int_ltch2[] = {
 	"Micbias Over voltage fault",
 };
 
-u32 int_reg_array[] = {
+static u32 int_reg_array[] = {
 	TAC5X1X_REG_INT_LTCH0,
 	TAC5X1X_REG_CHX_LTCH,
 	TAC5X1X_REG_IN_CH1_LTCH,
