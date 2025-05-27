@@ -83,36 +83,40 @@ properties:
     description: I/O voltage.
 
   ti,gpios-func:
-    description: GPIO1/GPIO2/GPO1 Functionality
+    description: |
+      Array indicating the GPIO1, GPIO2, GPO1 Functionality in the same order.
+      Each integer elemnent in the array represent the following
+      - 0  TAC5X1X_GPIO_DISABLE        - GPIO is Disabled
+      - 1  TAC5X1X_GPIO_GPI            - General Purpose Input
+      - 2  ADC3XXX_GPIO_GPO            - General Purpose Output
+      - 3  TAC5X1X_GPIO_IRQ            - Chip Interrupt
+      - 4  TAC5X1X_GPIO_PDMCLK         - PDM CLK Output
+      - 5  TAC5X1X_GPIO_P_DOUT         - Primary ASI DOUT
+      - 6  TAC5X1X_GPIO_P_DOUT2        - Primary ASI DOUT2
+      - 7  TAC5X1X_GPIO_S_DOUT         - Secondary ASI DOUT
+      - 8  TAC5X1X_GPIO_S_DOUT2        - Secondary ASI DOUT2
+      - 9  TAC5X1X_GPIO_S_BCLK         - Secondary BCLK Output
+      - 10 TAC5X1X_GPIO_S_FSYNC       - Secondary FSYNC Output
+      - 11 TAC5X1X_GPIO_CLKOUT        - General Purpose Output
+      - 12 TAC5X1X_GPIO_DOUT_MUX
+      - 13 TAC5X1X_GPIO_DAISY_OUT
     $ref: /schemas/types.yaml#/definitions/uint32-array
-    enum:
-      - 0 # TAC5X1X_GPIO_DISABLE        - GPIO is Disabled
-      - 1 # TAC5X1X_GPIO_GPI            - General Purpose Input
-      - 2 # ADC3XXX_GPIO_GPO            - General Purpose Output
-      - 3 # TAC5X1X_GPIO_IRQ            - Chip Interrupt
-      - 4 # TAC5X1X_GPIO_PDMCLK         - PDM CLK Output
-      - 5 # TAC5X1X_GPIO_P_DOUT         - Primary ASI DOUT
-      - 6 # TAC5X1X_GPIO_P_DOUT2        - Primary ASI DOUT2
-      - 7 # TAC5X1X_GPIO_S_DOUT         - Secondary ASI DOUT
-      - 8 # TAC5X1X_GPIO_S_DOUT2        - Secondary ASI DOUT2
-      - 9 # TAC5X1X_GPIO_S_BCLK         - Secondary BCLK Output
-      - 10 # TAC5X1X_GPIO_S_FSYNC       - Secondary FSYNC Output
-      - 11 # TAC5X1X_GPIO_CLKOUT        - General Purpose Output
-      - 12 # TAC5X1X_GPIO_DOUT_MUX
-      - 13 # TAC5X1X_GPIO_DAISY_OUT
-    default: 0
+    minItems: 3
     maxItems: 3
 
   ti,gpios-drive:
-    description: GPIO1/GPIO1/GPO1 Driver
+    description: |
+      Array indicating the GPIO1, GPIO2, GPO1 Driver values
+      Each number in the array indicate the following driver values.
+      - 0 # Hi-Z Output
+      - 1 # Drive active low and active High
+      - 2 # Drive active low and weak High
+      - 3 # Drive acive low and Hi-Z
+      - 4 # Drive weak low and active High
+      - 5 # Drive Hi-Z and active High
     $ref: /schemas/types.yaml#/definitions/uint32-array
-    enum:
-      - 0 #Hi-Z Output
-      - 1 #Drive active low and active High
-      - 2 #Drive active low and weak High
-      - 3 #Drive acive low and Hi-Z
-      - 4 #Drive weak low and active High
-      - 5 #Drive Hi-Z and active High
+    minItems: 3
+    maxItems: 3
 
   ti,gpi1-func:
     description: GPI1 Functionality
@@ -128,7 +132,7 @@ properties:
   clocks:
     maxItems: 1
 
-  gpa-gpio:
+  ti,gpa-gpio:
     description: GPA using GPIO1 configuration
     $ref: /schemas/types.yaml#/definitions/uint32
     enum:
@@ -136,37 +140,51 @@ properties:
       - 1 # GPA using GPIO1
     default: 0
 
-  in-ch-en:
+  ti,in-ch-en:
     description: Enable Input channel diagnostics for TAC54XX and TAC53XX device.
+    $ref: /schemas/types.yaml#/definitions/uint32
     enum:
-      - 0 #Disable input channel diagnostics
-      - 1 #Enable input channel diagnostics
+      - 0 # Disable input channel diagnostics
+      - 1 # Enable input channel diagnostics
 
-  out-ch-en:
+  ti,out-ch-en:
     description: Enable Output channel diagnostics for TAC54XX and TAC53XX device
+    $ref: /schemas/types.yaml#/definitions/uint32
     enum:
-      - 0 #Disable Output channel diagnostics
-      - 1 #Enable Output channel Diagnostics
+      - 0 # Disable Output channel diagnostics
+      - 1 # Enable Output channel Diagnostics
 
-  incl-se-inm:
+  ti,incl-se-inm:
     description: INxM pin Diagnostics Scan Selection for Single Ended Configuration
+    $ref: /schemas/types.yaml#/definitions/uint32
     enum:
-      - 0 #INxM pin Diagnostics Scan Selection for Single Ended excluded for diagnosis
-      - 1 #INxM pin Diagnostics Scan Selection for Single Ended included for diagnosis
+      - 0 # INxM pin Diagnostics Scan Selection for Single Ended excluded for diagnosis
+      - 1 # INxM pin Diagnostics Scan Selection for Single Ended included for diagnosis
 
-  incl-ac-coup:
+  ti,incl-ac-coup:
     description: AC coupled channels pins Scan Selection for Diagnostics
+    $ref: /schemas/types.yaml#/definitions/uint32
     enum:
-      - 0 #AC coupled channels pins Scan Selection for Diagnostics exluded for diagnosis
-      - 1 #AC coupled channels pins Scan Selection for Diagnostics included for diagnosis
+      - 0 # AC coupled channels pins Scan Selection for Diagnostics exluded for diagnosis
+      - 1 # AC coupled channels pins Scan Selection for Diagnostics included for diagnosis
 
-  micbias-threshold:
+  ti,micbias-threshold:
     description: Micbias Low and High threshold values for TAC54XX and TAC53XX series
-    const: <low threshold>, <high threshold>
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    maxItems: 2
+    minItems: 2
+    items:
+      minimum: 72
+      maximum: 162
 
-  gpa-threshold:
+  ti,gpa-threshold:
     description: GPA Low and High threshold Values
-    const: <low threshold>, <high threshold>
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    maxItems: 2
+    minItems: 2
+    items:
+      minimum: 75
+      maximum: 186
 
 required:
   - compatible
@@ -192,7 +210,7 @@ examples:
         ti,micbias-vg = <3>;
         ti,gpi1-func = <0>;
         ti,gpios-func = <4>, <1>, <0>;
-        ti,gpios-driver = <0>, <0>, <0>;
+        ti,gpios-drive = <0>, <0>, <0>;
         ti,gpa-gpio = <0>;
         ti,in-ch-en = <1>;
         ti,out-ch-en = <1>;
@@ -201,36 +219,4 @@ examples:
         ti,gpa-threshold = <75>, <186>;
       };
     };
-
-  - |
-    #Routing for TAA series
-    simple-audio-card,routing =
-                "AIN1", "Line In",
-                "AIN2", "Line In",
-                "DIN1", "Line In",
-                "DIN2", "Line In",
-                "DIN3", "Line In",
-                "DIN4", "Line In";
-
-  - |
-    #Routing for TAC series
-    simple-audio-card,routing =
-                "AIN1", "Line In",
-                "AIN2", "Line In",
-                "DIN1", "Line In",
-                "DIN2", "Line In",
-                "DIN3", "Line In",
-                "DIN4", "Line In",
-                "Line Out", "OUT1",
-                "Line Out", "OUT2";
-
-  - |
-    #Routing for TAD series
-    simple-audio-card,routing =
-                "DIN1", "Line In",
-                "DIN2", "Line In",
-                "DIN3", "Line In",
-                "DIN4", "Line In";
-                "Line Out", "OUT1",
-                "Line Out", "OUT2";
 ...
