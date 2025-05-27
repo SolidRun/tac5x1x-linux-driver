@@ -838,11 +838,6 @@ static const char *const tac5x1x_slot_select_text[] = {
 	"Slot 28", "Slot 29", "Slot 30", "Slot 31",
 };
 
-static const char *const ch_en_text[] = {
-	"Disable",
-	"Enable",
-};
-
 static const char *const out2x_vcom_text[] = {
 	"0.6 * Vref",
 	"AVDD by 2",
@@ -864,22 +859,6 @@ static const char *const diag_cfg_gnd_text[] = {
 
 static SOC_ENUM_SINGLE_DECL(out2x_vcom_enum, TAC5X1X_OUT2CFG0, 1,
 		out2x_vcom_text);
-static SOC_ENUM_SINGLE_DECL(in_ch1_en_enum, TAC5X1X_CH_EN, 7,
-		ch_en_text);
-static SOC_ENUM_SINGLE_DECL(in_ch2_en_enum, TAC5X1X_CH_EN, 6,
-		ch_en_text);
-static SOC_ENUM_SINGLE_DECL(in_ch3_en_enum, TAC5X1X_CH_EN, 5,
-		ch_en_text);
-static SOC_ENUM_SINGLE_DECL(in_ch4_en_enum, TAC5X1X_CH_EN, 4,
-		ch_en_text);
-static SOC_ENUM_SINGLE_DECL(out_ch1_en_enum, TAC5X1X_CH_EN, 3,
-		ch_en_text);
-static SOC_ENUM_SINGLE_DECL(out_ch2_en_enum, TAC5X1X_CH_EN, 2,
-		ch_en_text);
-static SOC_ENUM_SINGLE_DECL(out_ch3_en_enum, TAC5X1X_CH_EN, 1,
-		ch_en_text);
-static SOC_ENUM_SINGLE_DECL(out_ch4_en_enum, TAC5X1X_CH_EN, 0,
-		ch_en_text);
 
 static SOC_ENUM_SINGLE_DECL(tx_ch5_asi_cfg_enum, TAC5X1X_PASITXCH5, 5,
 		tx_ch5_asi_cfg_text);
@@ -971,11 +950,10 @@ static const struct snd_kcontrol_new taa5x1x_controls[] = {
 	SOC_ENUM("ASI_TX_CH6_SLOT Capture Switch", tx_ch6_slot_select_enum),
 	SOC_ENUM("ASI_TX_CH7_SLOT Capture Switch", tx_ch7_slot_select_enum),
 	SOC_ENUM("ASI_TX_CH8_SLOT Capture Switch", tx_ch8_slot_select_enum),
-
-	SOC_ENUM("IN_CH1_EN Capture Switch", in_ch1_en_enum),
-	SOC_ENUM("IN_CH2_EN Capture Switch", in_ch2_en_enum),
-	SOC_ENUM("IN_CH3_EN Capture Switch", in_ch3_en_enum),
-	SOC_ENUM("IN_CH4_EN Capture Switch", in_ch4_en_enum),
+	SOC_SINGLE("IN_CH1_EN Capture Switch", TAC5X1X_CH_EN, 7, 1, 0),
+	SOC_SINGLE("IN_CH2_EN Capture Switch", TAC5X1X_CH_EN, 6, 1, 0),
+	SOC_SINGLE("IN_CH3_EN Capture Switch", TAC5X1X_CH_EN, 5, 1, 0),
+	SOC_SINGLE("IN_CH4_EN Capture Switch", TAC5X1X_CH_EN, 4, 1, 0),
 };
 
 static const struct snd_kcontrol_new tad5x1x_controls[] = {
@@ -1012,10 +990,10 @@ static const struct snd_kcontrol_new tad5x1x_controls[] = {
 	SOC_ENUM("ASI_RX_CH7_SLOT Playback Switch", rx_ch7_slot_select_enum),
 	SOC_ENUM("ASI_RX_CH8_SLOT Playback Switch", rx_ch8_slot_select_enum),
 
-	SOC_ENUM("OUT_CH1_EN Playback Switch", out_ch1_en_enum),
-	SOC_ENUM("OUT_CH2_EN Playback Switch", out_ch2_en_enum),
-	SOC_ENUM("OUT_CH3_EN Playback Switch", out_ch3_en_enum),
-	SOC_ENUM("OUT_CH4_EN Playback Switch", out_ch4_en_enum),
+	SOC_SINGLE("OUT_CH1_EN Playback Switch", TAC5X1X_CH_EN, 3, 1, 0),
+	SOC_SINGLE("OUT_CH2_EN Playback Switch", TAC5X1X_CH_EN, 2, 1, 0),
+	SOC_SINGLE("OUT_CH3_EN Playback Switch", TAC5X1X_CH_EN, 1, 1, 0),
+	SOC_SINGLE("OUT_CH4_EN Playback Switch", TAC5X1X_CH_EN, 0, 1, 0),
 };
 
 static const struct snd_kcontrol_new tac5x11_controls[] = {
