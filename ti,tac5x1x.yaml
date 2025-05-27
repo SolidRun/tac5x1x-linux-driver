@@ -17,9 +17,23 @@ description: |
   The serial control bus supports SPI or I2C protocols, while the serial audio
   data bus is programmable for I2S, left/right-justified, DSP, or TDM modes.
 
+  Specification about the codecs can be found at:
+    https://www.ti.com/lit/gpn/taa5212
+    https://www.ti.com/lit/gpn/taa5412-q1
+    https://www.ti.com/lit/gpn/tac5111
+    https://www.ti.com/lit/gpn/tac5112
+    https://www.ti.com/lit/gpn/tac5211
+    https://www.ti.com/lit/gpn/tac5212
+    https://www.ti.com/lit/gpn/tac5311-q1
+    https://www.ti.com/lit/gpn/tac5312-q1
+    https://www.ti.com/lit/gpn/tac5411-q1
+    https://www.ti.com/lit/gpn/tac5412-q1
+    https://www.ti.com/lit/gpn/tad5112
+    https://www.ti.com/lit/gpn/tad5212
+
 maintainers:
+  - Niranjan H Y <niranjan.hy@ti.com>
   - Kevin Lu <kevin-lu@ti.com>
-  - Kokila Karuppusamy <kokila.karuppusamy@ti.com>
 
 properties:
   compatible:
@@ -163,20 +177,21 @@ additionalProperties: false
 examples:
   - |
     #include <dt-bindings/gpio/gpio.h>
+
     i2c {
       #address-cells = <1>;
       #size-cells = <0>;
 
-      tac5x1x: tac5x1x@50 {
-        compatible = "ti,tac5411";
-        reg = <0x50>;
+      tac5x1x: tac5x1x@52 {
+        compatible = "ti,tac5212";
+        reg = <0x52>;
         #sound-dai-cells = <0>;
         avdd-supply = <&vdd_3v3_reg>;
         iovdd-supply = <&vdd_3v3_reg>;
         ti,vref = <0>;
-        ti,micbias-vg = <2>;
-        ti,gpios-func = <0>, <0>, <0>;
+        ti,micbias-vg = <3>;
         ti,gpi1-func = <0>;
+        ti,gpios-func = <4>, <1>, <0>;
         ti,gpios-driver = <0>, <0>, <0>;
         ti,gpa-gpio = <0>;
         ti,in-ch-en = <1>;
@@ -188,56 +203,34 @@ examples:
     };
 
   - |
-    #include <dt-bindings/gpio/gpio.h>
-    i2c {
-      #address-cells = <1>;
-      #size-cells = <0>;
-
-      tac5x1x: tac5x1x@50 {
-        compatible = "ti,tac5212";
-        reg = <0x50>;
-        #sound-dai-cells = <0>;
-        avdd-supply = <&vdd_3v3_reg>;
-        iovdd-supply = <&vdd_3v3_reg>;
-        ti,vref = <0>;
-        ti,micbias-vg = <2>;
-        ti,gpios-func = <0>, <0>, <0>;
-        ti,gpi1-func = <0>;
-        ti,gpios-driver = <0>, <0>, <0>;
-        ti,gpa-gpio = <0>;
-        ti,gpa-threshold = <75>, <186>;
-      };
-    };
-
-  - |
-    #routing for TAA series
+    #Routing for TAA series
     simple-audio-card,routing =
-		"AIN1", "Line In",
-		"AIN2", "Line In",
-		"DIN1", "Line In",
-		"DIN2", "Line In",
-		"DIN3", "Line In",
-		"DIN4", "Line In";
+                "AIN1", "Line In",
+                "AIN2", "Line In",
+                "DIN1", "Line In",
+                "DIN2", "Line In",
+                "DIN3", "Line In",
+                "DIN4", "Line In";
 
   - |
     #Routing for TAC series
     simple-audio-card,routing =
-		"AIN1", "Line In",
-		"AIN2", "Line In",
-		"DIN1", "Line In",
-		"DIN2", "Line In",
-		"DIN3", "Line In",
-		"DIN4", "Line In",
-		"Line Out", "OUT1",
-		"Line Out", "OUT2";
+                "AIN1", "Line In",
+                "AIN2", "Line In",
+                "DIN1", "Line In",
+                "DIN2", "Line In",
+                "DIN3", "Line In",
+                "DIN4", "Line In",
+                "Line Out", "OUT1",
+                "Line Out", "OUT2";
 
   - |
     #Routing for TAD series
     simple-audio-card,routing =
-		"DIN1", "Line In",
-		"DIN2", "Line In",
-		"DIN3", "Line In",
-		"DIN4", "Line In";
-		"Line Out", "OUT1",
-		"Line Out", "OUT2";
+                "DIN1", "Line In",
+                "DIN2", "Line In",
+                "DIN3", "Line In",
+                "DIN4", "Line In";
+                "Line Out", "OUT1",
+                "Line Out", "OUT2";
 ...
