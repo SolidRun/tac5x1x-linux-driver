@@ -467,7 +467,7 @@ static s32 tac5x1x_get_GPIO2_gpio(struct snd_kcontrol *kcontrol,
 	s32 val;
 
 	val = snd_soc_component_read(component, TAC5X1X_GPIOVAL);
-	ucontrol->value.integer.value[0] = ((val & TAC5X1X_GPIO2_MON) >> 0);
+	ucontrol->value.integer.value[0] = !!(val & TAC5X1X_GPIO2_MON);
 
 	return 0;
 };
@@ -506,7 +506,7 @@ static s32 tac5x1x_get_GPI1_gpio(struct snd_kcontrol *kcontrol,
 	s32 val;
 
 	val = snd_soc_component_read(component, TAC5X1X_GPIOVAL);
-	ucontrol->value.integer.value[0] = ((val & TAC5X1X_GPI1_MON) >> 0);
+	ucontrol->value.integer.value[0] = !!(val & TAC5X1X_GPI1_MON);
 
 	return 0;
 };
@@ -925,9 +925,9 @@ static SOC_ENUM_SINGLE_DECL(diag_cfg2_micbias, TAC5X1X_DIAG_CFG2, 0,
 		diag_cfg_text);
 
 static const struct snd_kcontrol_new taa5x1x_controls[] = {
-	SOC_ENUM("Record Decimation Filter Capture Switch",
+	SOC_ENUM("Record Decimation Filter",
 		 decimation_filter_record_enum),
-	SOC_ENUM("ADC1 Audio BW Capture Switch", tac5x1x_adc1_wideband_enum),
+	SOC_ENUM("ADC1 Audio BW", tac5x1x_adc1_wideband_enum),
 
 	SOC_SINGLE_TLV("ADC1 Digital Capture Volume", TAC5X1X_ADCCH1C2,
 		       0, 0xff, 0, record_dig_vol_tlv),
@@ -938,18 +938,18 @@ static const struct snd_kcontrol_new taa5x1x_controls[] = {
 	SOC_SINGLE_RANGE("ADC1 Phase Capture Volume", TAC5X1X_ADCCH1C4,
 			 2, 0, 63, 0),
 
-	SOC_ENUM("ASI_TX_CH5_EN Capture Switch", tx_ch5_asi_cfg_enum),
-	SOC_ENUM("ASI_TX_CH6_EN Capture Switch", tx_ch6_asi_cfg_enum),
-	SOC_ENUM("ASI_TX_CH7_EN Capture Switch", tx_ch7_asi_cfg_enum),
-	SOC_ENUM("ASI_TX_CH8_EN Capture Switch", tx_ch8_asi_cfg_enum),
-	SOC_ENUM("ASI_TX_CH1_SLOT Capture Switch", tx_ch1_slot_select_enum),
-	SOC_ENUM("ASI_TX_CH2_SLOT Capture Switch", tx_ch2_slot_select_enum),
-	SOC_ENUM("ASI_TX_CH3_SLOT Capture Switch", tx_ch3_slot_select_enum),
-	SOC_ENUM("ASI_TX_CH4_SLOT Capture Switch", tx_ch4_slot_select_enum),
-	SOC_ENUM("ASI_TX_CH5_SLOT Capture Switch", tx_ch5_slot_select_enum),
-	SOC_ENUM("ASI_TX_CH6_SLOT Capture Switch", tx_ch6_slot_select_enum),
-	SOC_ENUM("ASI_TX_CH7_SLOT Capture Switch", tx_ch7_slot_select_enum),
-	SOC_ENUM("ASI_TX_CH8_SLOT Capture Switch", tx_ch8_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH5_CFG", tx_ch5_asi_cfg_enum),
+	SOC_ENUM("ASI_TX_CH6_CFG", tx_ch6_asi_cfg_enum),
+	SOC_ENUM("ASI_TX_CH7_CFG", tx_ch7_asi_cfg_enum),
+	SOC_ENUM("ASI_TX_CH8_CFG", tx_ch8_asi_cfg_enum),
+	SOC_ENUM("ASI_TX_CH1_SLOT", tx_ch1_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH2_SLOT", tx_ch2_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH3_SLOT", tx_ch3_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH4_SLOT", tx_ch4_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH5_SLOT", tx_ch5_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH6_SLOT", tx_ch6_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH7_SLOT", tx_ch7_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH8_SLOT", tx_ch8_slot_select_enum),
 	SOC_SINGLE("IN_CH1_EN Capture Switch", TAC5X1X_CH_EN, 7, 1, 0),
 	SOC_SINGLE("IN_CH2_EN Capture Switch", TAC5X1X_CH_EN, 6, 1, 0),
 	SOC_SINGLE("IN_CH3_EN Capture Switch", TAC5X1X_CH_EN, 5, 1, 0),
@@ -997,9 +997,8 @@ static const struct snd_kcontrol_new tad5x1x_controls[] = {
 };
 
 static const struct snd_kcontrol_new tac5x11_controls[] = {
-	SOC_ENUM("ADC1 Common-mode Tolerance Capture Switch",
-		 tac5x1x_adc1_tolerance_enum),
-	SOC_ENUM("ADC1 Impedance Select Capture Switch", adc1_resistor_enum),
+	SOC_ENUM("ADC1 Common-mode Tolerance", tac5x1x_adc1_tolerance_enum),
+	SOC_ENUM("ADC1 Impedance Select", adc1_resistor_enum),
 };
 
 static const struct snd_kcontrol_new tad5x12_controls[] = {
@@ -1018,11 +1017,11 @@ static const struct snd_kcontrol_new tad5x12_controls[] = {
 		       TAC5X1X_DACCH2B1, 4, 0xf, 0,
 			playback_gain_cali_tlv),
 	SOC_ENUM("DAC2 Audio BW", tac5x1x_dac2_wideband_enum),
-	SOC_ENUM("OUT2X_VCOM Capture Switch", out2x_vcom_enum),
+	SOC_ENUM("OUT2X_VCOM", out2x_vcom_enum),
 };
 
 static const struct snd_kcontrol_new taa5x12_controls[] = {
-	SOC_ENUM("ADC2 Audio BW Capture Switch", tac5x1x_adc2_wideband_enum),
+	SOC_ENUM("ADC2 Audio BW", tac5x1x_adc2_wideband_enum),
 
 	SOC_SINGLE_TLV("ADC2 Digital Capture Volume", TAC5X1X_ADCCH2C2,
 		       0, 0xff, 0, record_dig_vol_tlv),
@@ -1035,19 +1034,17 @@ static const struct snd_kcontrol_new taa5x12_controls[] = {
 };
 
 static const struct snd_kcontrol_new tac5x12_impedance_controls[] = {
-	SOC_ENUM("ADC1 Impedance Select Capture Switch", adc1_resistor_enum),
-	SOC_ENUM("ADC2 Impedance Select Capture Switch", adc2_resistor_enum),
+	SOC_ENUM("ADC1 Impedance Select", adc1_resistor_enum),
+	SOC_ENUM("ADC2 Impedance Select", adc2_resistor_enum),
 };
 
 static const struct snd_kcontrol_new tac5x12_tolerance_controls[] = {
-	SOC_ENUM("ADC1 Common-mode Tolerance Capture Switch",
-		 tac5x1x_adc1_tolerance_enum),
-	SOC_ENUM("ADC2 Common-mode Tolerance Capture Switch",
-		 tac5x1x_adc2_tolerance_enum),
+	SOC_ENUM("ADC1 Common-mode Tolerance", tac5x1x_adc1_tolerance_enum),
+	SOC_ENUM("ADC2 Common-mode Tolerance", tac5x1x_adc2_tolerance_enum),
 };
 
 static const struct snd_kcontrol_new tac5x1x_pdm_controls[] = {
-	SOC_ENUM("PDM Clk Divider Capture Switch", pdmclk_select_enum),
+	SOC_ENUM("PDM Clk Divider", pdmclk_select_enum),
 
 	SOC_SINGLE_TLV("PDM1 Digital Capture Volume", TAC5X1X_ADCCH1C2,
 		       0, 0xff, 0, record_dig_vol_tlv),
@@ -1108,10 +1105,10 @@ static const struct snd_soc_dapm_widget taa5x1x_dapm_widgets[] = {
 };
 
 static const struct snd_kcontrol_new tad5x1x_pdm_controls[] = {
-	SOC_ENUM("ASI_TX_CH1_SLOT Capture Switch", tx_ch1_slot_select_enum),
-	SOC_ENUM("ASI_TX_CH2_SLOT Capture Switch", tx_ch2_slot_select_enum),
-	SOC_ENUM("ASI_TX_CH3_SLOT Capture Switch", tx_ch3_slot_select_enum),
-	SOC_ENUM("ASI_TX_CH4_SLOT Capture Switch", tx_ch4_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH1_SLOT", tx_ch1_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH2_SLOT", tx_ch2_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH3_SLOT", tx_ch3_slot_select_enum),
+	SOC_ENUM("ASI_TX_CH4_SLOT", tx_ch4_slot_select_enum),
 };
 
 static const struct snd_soc_dapm_widget tad5xx_dapm_widgets[] = {
