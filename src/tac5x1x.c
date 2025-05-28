@@ -524,7 +524,13 @@ static const struct snd_kcontrol_new tac5x1x_GPIO1_O[] = {
 };
 
 static const struct snd_kcontrol_new tac5x1x_GPIO2_I[] = {
-	SOC_SINGLE_BOOL_EXT("GPIO2 GPI", 0, tac5x1x_get_GPIO2_gpio, NULL),
+	{
+		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
+		.name = "GPIO2 GPI",
+		.access = SNDRV_CTL_ELEM_ACCESS_READ,
+		.get = tac5x1x_get_GPIO2_gpio,
+		.info = snd_soc_info_bool_ext,
+	}
 };
 
 static const struct snd_kcontrol_new tac5x1x_GPIO2_O[] = {
