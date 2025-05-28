@@ -1084,10 +1084,10 @@ static const struct snd_kcontrol_new tac5x1x_pdm_controls[] = {
 };
 
 static const struct snd_kcontrol_new taa5x1x_ip_controls[] = {
-	SOC_ENUM("DIAG_SHT_TERM Capture Switch", diag_cfg1_sht_term_enum),
-	SOC_ENUM("DIAG_SHT_VBAT_IN Capture Switch", diag_cfg1_vbat_in_enum),
-	SOC_ENUM("DIAG_SHT_GND Capture Switch", diag_cfg2_sht_gnd_enum),
-	SOC_ENUM("DIAG_SHT_MICBIAS Capture Switch", diag_cfg2_micbias),
+	SOC_ENUM("DIAG_SHT_TERM", diag_cfg1_sht_term_enum),
+	SOC_ENUM("DIAG_SHT_VBAT_IN", diag_cfg1_vbat_in_enum),
+	SOC_ENUM("DIAG_SHT_GND", diag_cfg2_sht_gnd_enum),
+	SOC_ENUM("DIAG_SHT_MICBIAS", diag_cfg2_micbias),
 };
 
 static const struct snd_soc_dapm_widget taa5x1x_dapm_widgets[] = {
