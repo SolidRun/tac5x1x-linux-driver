@@ -150,6 +150,7 @@
 #define	TAC5X1X_DIAG_CFG7	TAC5X1X_REG(1, 0x4d)
 /* Bits, masks, and shifts */
 
+/* interrupt latches */
 #define	TAC5X1X_REG_INT_LTCH0	TAC5X1X_REG(0x1, 0x34)
 #define	TAC5X1X_REG_CHX_LTCH	TAC5X1X_REG(0x1, 0x35)
 #define	TAC5X1X_REG_IN_CH1_LTCH		TAC5X1X_REG(0x1, 0x36)
@@ -160,7 +161,6 @@
 #define	TAC5X1X_REG_INT_LTCH2	TAC5X1X_REG(0x1, 0x3B)
 
 /* TAC5X1X_CH_EN */
-
 #define	TAC5X1X_CH_EN_ADC_MASK	GENMASK(7, 4)
 #define	TAC5X1X_CH_EN_ADC_CH1	BIT(7)
 #define	TAC5X1X_CH_EN_ADC_CH2	BIT(6)
@@ -269,6 +269,11 @@
 #define	TAC5X1X_VREFCFG_MICBIAS_VAL_MASK	GENMASK(3, 2)
 #define	TAC5X1X_VREFCFG_VREF_FSCALE_MASK	GENMASK(1, 0)
 
+#define TAC5X1X_ADCCH1C0_IMPEDANCE_MASK		GENMASK(5, 4)
+#define TAC5X1X_ADCCH2C0_IMPEDANCE_MASK	GENMASK(5, 4)
+
+#define TAC5X1X_OUT2CFG0_VCOM_MASK	BIT(1)
+
 #define	TAC5X1X_MICBIAS_VREF	0
 #define	TAC5X1X_MICBIAS_0_5VREF	1
 #define	TAC5X1X_MICBIAS_AVDD	3
@@ -291,12 +296,5 @@ enum tac5x1x_type {
 	TAD5112,
 	TAD5212,
 };
-
-extern const struct regmap_config tac5x1x_regmap;
-extern const struct of_device_id tac5x1x_of_match[];
-
-int tac5x1x_probe(struct device *dev, struct regmap *regmap,
-		  enum tac5x1x_type type);
-int tac5x1x_remove(struct device *dev);
 
 #endif	/* _TAC5X1X_H */
