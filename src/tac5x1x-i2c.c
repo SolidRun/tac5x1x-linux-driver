@@ -561,14 +561,17 @@ static const char *const tac5x1x_output2_config_text[] = {
 	"Mono Single-ended at OUTxP only",
 	"Mono Single-ended at OUTxM only",
 	"Pseudo differential with OUTxM as VCOM",
-	"Reserved",
 	"Pseudo differential with OUTxP as VCOM",
+};
+
+static const s32 tac5x1x_output2_config_values[] = {
+    0, 1, 2, 3, 4, 6
 };
 
 static SOC_ENUM_SINGLE_DECL(tac5x1x_out1_config_enum, TAC5X1X_OUT1CFG0, 2,
 			tac5x1x_output_config_text);
-static SOC_ENUM_SINGLE_DECL(tac5x1x_out2_config_enum, TAC5X1X_OUT2CFG0, 2,
-			tac5x1x_output2_config_text);
+static SOC_VALUE_ENUM_SINGLE_DECL(tac5x1x_out2_config_enum, TAC5X1X_OUT2CFG0, 2, 0x7,
+				  tac5x1x_output2_config_text, tac5x1x_output2_config_values);
 
 static const struct snd_kcontrol_new tac5x1x_dapm_out1_config_control[] = {
 	SOC_DAPM_ENUM("OUT1X Config MUX", tac5x1x_out1_config_enum),
