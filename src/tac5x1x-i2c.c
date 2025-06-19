@@ -21,6 +21,7 @@
 #include <sound/tlv.h>
 #include <linux/i2c.h>
 #include <linux/bitops.h>
+#include <linux/version.h>
 
 #include "tac5x1x.h"
 
@@ -43,7 +44,7 @@ struct tac5x1x_irqinfo {
 	s32 irq;
 	bool irq_enable;
 	u32 *latch_regs;
-	u8 *latch_data;
+	s32 *latch_data;
 };
 
 struct tac5x1x_dev {
@@ -269,12 +270,30 @@ static irqreturn_t irq_thread_func(s32 irq, void *dev_id)
 	u32 latch_count;
 	s32 i, ret;
 	struct tac5x1x_priv *tac5x1x = (struct tac5x1x_priv *)dev_id;
+#if LINUX_VERSION_CODE <= KERNEL_VERSION(6, 10, 6)
+	s32 *read_regs;
+#else
+	u8 *read_regs;
+#endif
 
 	latch_count = ARRAY_SIZE(intr_info_list);
-
+#if LINUX_VERSION_CODE <= KERNEL_VERSION(6, 10, 6)
+	read_regs = (s32 *)tac5x1x->irqinfo.latch_data;
+	for (i = 0; i < latch_count; i++) {
+		ret = regmap_read(tac5x1x->regmap, tac5x1x->irqinfo.latch_regs[i],
+				  &read_regs[i]);
+		if (ret) {
+			dev_err(tac5x1x->dev,
+				"interrupt: read failed for reg=0x%x",
+				tac5x1x->irqinfo.latch_regs[i]);
+			read_regs[i] = 0;
+		}
+	}
+#else
+	read_regs = (u8 *)tac5x1x->irqinfo.latch_data;
 	ret = regmap_multi_reg_read(tac5x1x->regmap, tac5x1x->irqinfo.latch_regs,
-				    tac5x1x->irqinfo.latch_data,
-				    latch_count);
+				    read_regs, latch_count);
+#endif
 	if (ret) {
 		dev_err(tac5x1x->dev,
 			"interrupt: latch register read failed");
@@ -283,19 +302,18 @@ static irqreturn_t irq_thread_func(s32 irq, void *dev_id)
 
 	for (i = 0; i < latch_count; i++) {
 		dev_dbg(tac5x1x->dev, "reg=0x%0x, val=0x%02x",
-			tac5x1x->irqinfo.latch_regs[i], tac5x1x->irqinfo.latch_data[i]);
-		latch_set |= tac5x1x->irqinfo.latch_data[i] & 0xff;
+			tac5x1x->irqinfo.latch_regs[i], read_regs[i]);
+		latch_set |= read_regs[i] & 0xff;
 	}
 
 	if (!latch_set)
 		return IRQ_NONE;
 
 	for (i = 0; i < latch_count; i++) {
-		if (!tac5x1x->irqinfo.latch_data[i])
+		if (!read_regs[i])
 			continue;
-		process_one_interrupt(tac5x1x, i,
-				      tac5x1x->irqinfo.latch_data[i]);
-		tac5x1x->irqinfo.latch_data[i] = 0;
+		process_one_interrupt(tac5x1x, i, read_regs[i]);
+		read_regs[i] = 0;
 	}
 
 	return IRQ_HANDLED;
@@ -306,7 +324,7 @@ static s32 tac5x1x_register_interrupt(struct tac5x1x_priv *tac5x1x)
 	struct device_node *np = tac5x1x->dev->of_node;
 	s32 ret, latch_count, i;
 	u32 *latch_regs;
-	u8 *latch_data;;
+	s32 *latch_data;;
 
 	latch_count = ARRAY_SIZE(intr_info_list);
 	tac5x1x->irqinfo.irq = of_irq_get(np, 0);
@@ -315,7 +333,7 @@ static s32 tac5x1x_register_interrupt(struct tac5x1x_priv *tac5x1x)
 
 	latch_regs = devm_kzalloc(tac5x1x->dev, latch_count * sizeof(u32),
 				  GFP_KERNEL);
-	latch_data = devm_kzalloc(tac5x1x->dev, latch_count * sizeof(u8),
+	latch_data = devm_kzalloc(tac5x1x->dev, latch_count * sizeof(s32),
 				  GFP_KERNEL);
 	if (!latch_data || !latch_regs)
 		return -ENOMEM;
