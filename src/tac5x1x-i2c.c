@@ -39,12 +39,11 @@ struct tac5x1x_input_diag_config {
 };
 
 struct tac5x1x_irqinfo {
-	struct delayed_work irq_work;
 	s32 irq_gpio;
 	s32 irq;
 	bool irq_enable;
 	u32 *latch_regs;
-	u32 *latch_data;
+	u8 *latch_data;
 };
 
 struct tac5x1x_dev {
@@ -97,6 +96,7 @@ struct mask_to_txt {
 
 struct interrupt_info {
 	u32 reg;
+	u32 count;
 	const struct mask_to_txt *mask_str_map;
 };
 
@@ -106,94 +106,103 @@ struct interrupt_info {
 		.name = evt_txt \
 	})
 
+static const struct mask_to_txt int_chx_latch[] = {
+	TAC5X1X_EVENT(7, "Input Channel1 fault"),
+	TAC5X1X_EVENT(6, "Input Channel2 fault"),
+	TAC5X1X_EVENT(5, "Output Channel1 fault"),
+	TAC5X1X_EVENT(4, "Output Channel2 fault"),
+	TAC5X1X_EVENT(3, "Short to VBAT_IN"),
+};
+
+static const struct mask_to_txt in_ch1_latch[] = {
+	TAC5X1X_EVENT(7, "IN_CH1 open Input"),
+	TAC5X1X_EVENT(6, "IN_CH1 Input shorted"),
+	TAC5X1X_EVENT(5, "IN_CH1 INP shorted to GND"),
+	TAC5X1X_EVENT(4, "IN_CH1 INM shorted to GND"),
+	TAC5X1X_EVENT(3, "IN_CH1 INP shorted to MICBIAS"),
+	TAC5X1X_EVENT(2, "IN_CH1 INM shorted to MICBIAS"),
+	TAC5X1X_EVENT(1, "IN_CH1 INP shorted to VBAT_IN"),
+	TAC5X1X_EVENT(0, "IN_CH1 INM shorted to VBAT_IN"),
+};
+
+static const struct mask_to_txt in_ch2_latch[] = {
+	TAC5X1X_EVENT(7, "IN_CH2 open Input"),
+	TAC5X1X_EVENT(6, "IN_CH2 Input shorted"),
+	TAC5X1X_EVENT(5, "IN_CH2 INP shorted to GND"),
+	TAC5X1X_EVENT(4, "IN_CH2 INM shorted to GND"),
+	TAC5X1X_EVENT(3, "IN_CH2 INP shorted to MICBIAS"),
+	TAC5X1X_EVENT(2, "IN_CH2 INM shorted to MICBIAS"),
+	TAC5X1X_EVENT(1, "IN_CH2 INP shorted to VBAT_IN"),
+	TAC5X1X_EVENT(0, "IN_CH2 INM shorted to VBAT_IN"),
+};
+
+static const struct mask_to_txt out_ch1_latch[] = {
+	TAC5X1X_EVENT(7, "OUT_CH1 OUT1P Short circuit Fault"),
+	TAC5X1X_EVENT(6, "OUT_CH1 OUT1M Short circuit Fault"),
+	TAC5X1X_EVENT(5, "OUT_CH1 DRVRP Virtual Ground Fault"),
+	TAC5X1X_EVENT(4, "OUT_CH1 DRVRM Virtual ground Fault"),
+	/* masks */
+	TAC5X1X_EVENT(3, "OUT_CH1 ADC CH1 Mask"),
+	TAC5X1X_EVENT(2, "OUT_CH1 ADC CH2 MASK"),
+};
+
+static const struct mask_to_txt out_ch2_latch[] = {
+	TAC5X1X_EVENT(7, "OUT_CH2 OUT2P Short circuit Fault"),
+	TAC5X1X_EVENT(6, "OUT_CH2 OUT2M Short circuit Fault"),
+	TAC5X1X_EVENT(5, "OUT_CH2 DRVRP Virtual Ground Fault"),
+	TAC5X1X_EVENT(4, "OUT_CH2 DRVRM Virtual ground Fault"),
+	/* mask */
+	TAC5X1X_EVENT(1, "AREG SC Fault Mask"),
+	TAC5X1X_EVENT(0, "AREG SC Fault"),
+};
+
+static const struct mask_to_txt int_latch1[] = {
+	TAC5X1X_EVENT(7, "CH1 INP Over Voltage"),
+	TAC5X1X_EVENT(6, "CH1 INM Over Voltage"),
+	TAC5X1X_EVENT(5, "CH2 INP over Voltage"),
+	TAC5X1X_EVENT(4, "CH2 INM Over Voltage"),
+	TAC5X1X_EVENT(3, "Headset Insert Detection"),
+	TAC5X1X_EVENT(2, "Headset Remove Detection"),
+	TAC5X1X_EVENT(1, "Headset Hook"),
+	TAC5X1X_EVENT(0, "MIPS Overload"),
+};
+
+static const struct mask_to_txt int_latch2[] = {
+	TAC5X1X_EVENT(7, "GPA Up threashold Fault"),
+	TAC5X1X_EVENT(6, "GPA low threashold Fault"),
+	TAC5X1X_EVENT(5, "VAD Power up detect"),
+	TAC5X1X_EVENT(4, "VAD power down detect"),
+	TAC5X1X_EVENT(3, "Micbias short circuit"),
+	TAC5X1X_EVENT(2, "Micbias high current fault"),
+	TAC5X1X_EVENT(1, "Micbias low current fault"),
+	TAC5X1X_EVENT(0, "Micbias Over voltage fault"),
+};
+
 static const struct mask_to_txt int_latch_0[] = {
-	TAC5X1X_EVENT(0, "Clock Error"),
-	TAC5X1X_EVENT(1, "PLL Lock"),
-	TAC5X1X_EVENT(2, "Boost Over Temperature"),
-	TAC5X1X_EVENT(3, "Boost Over Current"),
-	TAC5X1X_EVENT(4, "Boost Mode"),
+	TAC5X1X_EVENT(7, "Clock Error"),
+	TAC5X1X_EVENT(6, "PLL Lock"),
+	TAC5X1X_EVENT(5, "Boost Over Temperature"),
+	TAC5X1X_EVENT(4, "Boost Over Current"),
+	TAC5X1X_EVENT(3, "Boost MO"),
 };
 
-static const struct mask_to_txt int_chx_ltch[] = {
-	TAC5X1X_EVENT(0, "Input Channel1 fault"),
-	TAC5X1X_EVENT(1, "Input Channel2 fault"),
-	TAC5X1X_EVENT(2, "Output Channel1 fault"),
-	TAC5X1X_EVENT(3, "Output Channel2 fault"),
-	TAC5X1X_EVENT(4, "Short to VBAT_IN"),
-};
+#define LTCH_TO_MASK_STR_MAP(latch_reg, map) (\
+	(struct interrupt_info){ \
+		.reg = (latch_reg), \
+		.count = ARRAY_SIZE((map)), \
+		.mask_str_map = (map), \
+	})
 
-static const struct mask_to_txt in_ch1_ltch[] = {
-	TAC5X1X_EVENT(0, "IN_CH1 open Input"),
-	TAC5X1X_EVENT(1, "IN_CH1 Input shorted"),
-	TAC5X1X_EVENT(2, "IN_CH1 INP shorted to GND"),
-	TAC5X1X_EVENT(3, "IN_CH1 INM shorted to GND"),
-	TAC5X1X_EVENT(4, "IN_CH1 INP shorted to MICBIAS"),
-	TAC5X1X_EVENT(5, "IN_CH1 INM shorted to MICBIAS"),
-	TAC5X1X_EVENT(6, "IN_CH1 INP shorted to VBAT_IN"),
-	TAC5X1X_EVENT(7, "IN_CH1 INM shorted to VBAT_IN"),
-};
-
-static const struct mask_to_txt in_ch2_ltch[] = {
-	TAC5X1X_EVENT(0, "IN_CH2 open Input"),
-	TAC5X1X_EVENT(1, "IN_CH2 Input shorted"),
-	TAC5X1X_EVENT(2, "IN_CH2 INP shorted to GND"),
-	TAC5X1X_EVENT(3, "IN_CH2 INM shorted to GND"),
-	TAC5X1X_EVENT(4, "IN_CH2 INP shorted to MICBIAS"),
-	TAC5X1X_EVENT(5, "IN_CH2 INM shorted to MICBIAS"),
-	TAC5X1X_EVENT(6, "IN_CH2 INP shorted to VBAT_IN"),
-	TAC5X1X_EVENT(7, "IN_CH2 INM shorted to VBAT_IN"),
-};
-
-static const struct mask_to_txt out_ch1_ltch[] = {
-	TAC5X1X_EVENT(0, "OUT_CH1 OUT1P Short circuit Fault"),
-	TAC5X1X_EVENT(1, "OUT_CH1 OUT1M Short circuit Fault"),
-	TAC5X1X_EVENT(2, "OUT_CH1 DRVRP Virtual Ground Fault"),
-	TAC5X1X_EVENT(3, "OUT_CH1 DRVRM Virtual ground Fault"),
-	TAC5X1X_EVENT(4, "OUT_CH1 ADC CH1 Mask"),
-	TAC5X1X_EVENT(5, "OUT_CH1 ADC CH2 MASK"),
-};
-
-static const struct mask_to_txt out_ch2_ltch[] = {
-	TAC5X1X_EVENT(0, "OUT_CH2 OUT2P Short circuit Fault"),
-	TAC5X1X_EVENT(1, "OUT_CH2 OUT2M Short circuit Fault"),
-	TAC5X1X_EVENT(2, "OUT_CH2 DRVRP Virtual Ground Fault"),
-	TAC5X1X_EVENT(3, "OUT_CH2 DRVRM Virtual ground Fault"),
-	TAC5X1X_EVENT(6, "AREG SC Fault Mask"),
-	TAC5X1X_EVENT(7, "AREG SC Fault"),
-};
-
-static const struct mask_to_txt int_ltch1[] = {
-	TAC5X1X_EVENT(0, "CH1 INP Over Voltage"),
-	TAC5X1X_EVENT(1, "CH1 INM Over Voltage"),
-	TAC5X1X_EVENT(2, "CH2 INP over Voltage"),
-	TAC5X1X_EVENT(3, "CH2 INM Over Voltage"),
-	TAC5X1X_EVENT(4, "Headset Insert Detection"),
-	TAC5X1X_EVENT(5, "Headset Remove Detection"),
-	TAC5X1X_EVENT(6, "Headset Hook"),
-	TAC5X1X_EVENT(7, "MIPS Overload"),
-};
-
-static const struct mask_to_txt int_ltch2[] = {
-	TAC5X1X_EVENT(0, "GPA Up threashold Fault"),
-	TAC5X1X_EVENT(1, "GPA low threashold Fault"),
-	TAC5X1X_EVENT(2, "VAD Power up detect"),
-	TAC5X1X_EVENT(3, "VAD power down detect"),
-	TAC5X1X_EVENT(4, "Micbias short circuit"),
-	TAC5X1X_EVENT(5, "Micbias high current fault"),
-	TAC5X1X_EVENT(6, "Micbias low current fault"),
-	TAC5X1X_EVENT(7, "Micbias Over voltage fault"),
-};
-
-static const struct interrupt_info interrupt_info[] = {
-	{TAC5X1X_REG_CHX_LTCH, int_chx_ltch},
-	{TAC5X1X_REG_IN_CH1_LTCH, in_ch1_ltch},
-	{TAC5X1X_REG_IN_CH2_LTCH, in_ch2_ltch},
-	{TAC5X1X_REG_OUT_CH1_LTCH, out_ch1_ltch},
-	{TAC5X1X_REG_OUT_CH2_LTCH, out_ch2_ltch},
-	{TAC5X1X_REG_INT_LTCH1, int_ltch1},
-	{TAC5X1X_REG_INT_LTCH2, int_ltch2},
-	/* TAC5X1X_REG_INT_LTCH0 should be last entry */
-	{TAC5X1X_REG_INT_LTCH0, int_latch_0},
+static const struct interrupt_info intr_info_list[] = {
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_CHX_LTCH, int_chx_latch),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_IN_CH1_LTCH, in_ch1_latch),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_IN_CH2_LTCH, in_ch2_latch),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_OUT_CH1_LTCH, out_ch1_latch),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_OUT_CH2_LTCH, out_ch2_latch),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_INT_LTCH1, int_latch1),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_INT_LTCH2, int_latch2),
+	/* This should be the last entry */
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_INT_LTCH0, int_latch_0),
 };
 
 static const struct regmap_range_cfg tac5x1x_ranges[] = {
@@ -208,46 +217,62 @@ static const struct regmap_range_cfg tac5x1x_ranges[] = {
 	},
 };
 
+static bool tac5x1x_volatile_regs(struct device *dev, unsigned int reg)
+{
+	bool is_volatile;
+
+	switch (reg) {
+	case TAC5X1X_RESET:
+	case TAC5X1X_REG_INT_LTCH0 ... TAC5X1X_REG_INT_LTCH2:
+		is_volatile = true;
+		break;
+
+	default:
+		is_volatile = false;
+		break;
+	}
+
+	return is_volatile;
+}
+
+
 static const struct regmap_config tac5x1x_regmap = {
 	.max_register = 12 * 128,
 	.reg_bits = 8,
 	.val_bits = 8,
 	.cache_type = REGCACHE_MAPLE,
 	.ranges = tac5x1x_ranges,
+	.volatile_reg = tac5x1x_volatile_regs,
 	.num_ranges = ARRAY_SIZE(tac5x1x_ranges),
 };
 
-static void irq_work_func(struct work_struct *work)
+static void process_one_interrupt(struct tac5x1x_priv *tac5x1x, s32 index,
+				  s32 value)
 {
-	u32 latch_count;
-	u32 latch_val;
-	const struct mask_to_txt *map;
-	s32 i;
-	struct tac5x1x_priv *tac5x1x =
-		container_of(work, struct tac5x1x_priv, irqinfo.irq_work.work);
+	u32 reg, map_count, i;
+	const struct mask_to_txt *map_items;
 
-	latch_count = ARRAY_SIZE(interrupt_info);
-	for (i = 0; i < latch_count; i++) {
-		if (!tac5x1x->irqinfo.latch_data[i])
-			continue;
-		latch_val = tac5x1x->irqinfo.latch_data[i];
-		tac5x1x->irqinfo.latch_data[i] = 0;
-		map = interrupt_info[i].mask_str_map;
-		if (latch_val & map->mask)
-			dev_err(tac5x1x->dev, "Int: %s set\n", map->name);
+	reg  = intr_info_list[index].reg;
+	map_count = intr_info_list[index].count;
+	map_items = intr_info_list[index].mask_str_map;
+
+	for (i = 0; i < map_count; i++) {
+		if (value & map_items[i].mask)
+			dev_err(tac5x1x->dev, "Interrupt %s detected\n",
+				map_items[i].name);
 	}
 }
 
-static irqreturn_t tac5x1x_irq_thread(s32 irq, void *dev_id)
+static irqreturn_t irq_thread_func(s32 irq, void *dev_id)
 {
-	struct tac5x1x_priv *tac5x1x = (struct tac5x1x_priv *)dev_id;
-	struct regmap *regmap = tac5x1x->regmap;
-	int latch_count = ARRAY_SIZE(interrupt_info);
-	s32 ret, i;
 	u8 latch_set = 0;
+	u32 latch_count;
+	s32 i, ret;
+	struct tac5x1x_priv *tac5x1x = (struct tac5x1x_priv *)dev_id;
 
-	/* last register read clears the latch */
-	ret = regmap_multi_reg_read(regmap, tac5x1x->irqinfo.latch_regs,
+	latch_count = ARRAY_SIZE(intr_info_list);
+
+	ret = regmap_multi_reg_read(tac5x1x->regmap, tac5x1x->irqinfo.latch_regs,
 				    tac5x1x->irqinfo.latch_data,
 				    latch_count);
 	if (ret) {
@@ -256,44 +281,53 @@ static irqreturn_t tac5x1x_irq_thread(s32 irq, void *dev_id)
 		return IRQ_HANDLED;
 	}
 
-	for (i = 0; i < latch_count; i++)
-		latch_set |= tac5x1x->irqinfo.latch_data[i];
+	for (i = 0; i < latch_count; i++) {
+		dev_dbg(tac5x1x->dev, "reg=0x%0x, val=0x%02x",
+			tac5x1x->irqinfo.latch_regs[i], tac5x1x->irqinfo.latch_data[i]);
+		latch_set |= tac5x1x->irqinfo.latch_data[i] & 0xff;
+	}
 
 	if (!latch_set)
 		return IRQ_NONE;
 
-	schedule_delayed_work(&tac5x1x->irqinfo.irq_work,
-			      msecs_to_jiffies(0));
+	for (i = 0; i < latch_count; i++) {
+		if (!tac5x1x->irqinfo.latch_data[i])
+			continue;
+		process_one_interrupt(tac5x1x, i,
+				      tac5x1x->irqinfo.latch_data[i]);
+		tac5x1x->irqinfo.latch_data[i] = 0;
+	}
+
 	return IRQ_HANDLED;
 }
 
 static s32 tac5x1x_register_interrupt(struct tac5x1x_priv *tac5x1x)
 {
 	struct device_node *np = tac5x1x->dev->of_node;
-	s32 ret;
-	void *latch_regs, *latch_data;
+	s32 ret, latch_count, i;
+	u32 *latch_regs;
+	u8 *latch_data;;
 
+	latch_count = ARRAY_SIZE(intr_info_list);
 	tac5x1x->irqinfo.irq = of_irq_get(np, 0);
 	if (tac5x1x->irqinfo.irq < 0)
 		return tac5x1x->irqinfo.irq;
 
-	INIT_DELAYED_WORK(&tac5x1x->irqinfo.irq_work, irq_work_func);
-	latch_regs = devm_kzalloc(tac5x1x->dev,
-				  ARRAY_SIZE(interrupt_info) * sizeof(u32),
+	latch_regs = devm_kzalloc(tac5x1x->dev, latch_count * sizeof(u32),
 				  GFP_KERNEL);
-	latch_data = devm_kzalloc(tac5x1x->dev,
-				  ARRAY_SIZE(interrupt_info) * sizeof(u32),
+	latch_data = devm_kzalloc(tac5x1x->dev, latch_count * sizeof(u8),
 				  GFP_KERNEL);
 	if (!latch_data || !latch_regs)
 		return -ENOMEM;
 
+	for (i = 0; i < latch_count; i++)
+		latch_regs[i] = intr_info_list[i].reg;
+
 	tac5x1x->irqinfo.latch_regs = latch_regs;
 	tac5x1x->irqinfo.latch_data = latch_data;
 
-	dev_dbg(tac5x1x->dev, "irq = %d\n", tac5x1x->irqinfo.irq);
-	ret = devm_request_threaded_irq(tac5x1x->dev, tac5x1x->irqinfo.irq,
-					NULL, tac5x1x_irq_thread,
-					IRQF_SHARED | IRQF_TRIGGER_FALLING,
+	ret = devm_request_threaded_irq(tac5x1x->dev, tac5x1x->irqinfo.irq, NULL,
+					irq_thread_func, IRQF_TRIGGER_FALLING | IRQF_ONESHOT,
 					"TAC-IRQ", tac5x1x);
 	if (ret)
 		dev_err(tac5x1x->dev, "request irq failed, irq=%d ret %d\n",
@@ -1511,9 +1545,7 @@ static s32 tac5x1x_add_ip_diag_controls(struct snd_soc_component *component)
 					      tac5x1x->micbias_threshold[0]);
 		snd_soc_component_update_bits(component, TAC5X1X_DIAG_CFG6, 0xff,
 					      tac5x1x->micbias_threshold[1]);
-		ret = tac5x1x_register_interrupt(tac5x1x);
-		if (!ret)
-			dev_info(tac5x1x->dev, "Interrupt registration Done");
+		tac5x1x_register_interrupt(tac5x1x);
 		fallthrough;
 	case TAC5111:
 	case TAC5112:
