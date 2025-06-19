@@ -148,7 +148,6 @@
 #define	TAC5X1X_DIAG_CFG9	TAC5X1X_REG(1, 0x4b)
 #define	 TAC5X1X_DIAG_CFG6	TAC5X1X_REG(1, 0x4c)
 #define	TAC5X1X_DIAG_CFG7	TAC5X1X_REG(1, 0x4d)
-/* Bits, masks, and shifts */
 
 /* interrupt latches */
 #define	TAC5X1X_REG_INT_LTCH0	TAC5X1X_REG(0x1, 0x34)
@@ -160,6 +159,7 @@
 #define	TAC5X1X_REG_INT_LTCH1	TAC5X1X_REG(0x1, 0x3A)
 #define	TAC5X1X_REG_INT_LTCH2	TAC5X1X_REG(0x1, 0x3B)
 
+/* Bits, masks, and shifts */
 /* TAC5X1X_CH_EN */
 #define	TAC5X1X_CH_EN_ADC_MASK	GENMASK(7, 4)
 #define	TAC5X1X_CH_EN_ADC_CH1	BIT(7)

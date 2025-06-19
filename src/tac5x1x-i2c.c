@@ -1086,7 +1086,7 @@ static const struct snd_soc_dapm_route tac5x1x_common_dapm_routes[] = {
 
 static const struct reg_default tac5x1x_reg_defaults[] = {
 	{TAC5X1X_PGSEL, 0x00},
-	{TAC5X1X_INT, 0x10},
+	{TAC5X1X_INT, 0x11},
 	{TAC5X1X_ADCCH1C0, 0x04},
 	{TAC5X1X_ADCCH2C0, 0x04},
 	{TAC5X1X_OUT1CFG0, 0x20},
