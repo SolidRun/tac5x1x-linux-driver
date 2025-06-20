@@ -186,23 +186,31 @@ static const struct mask_to_txt int_latch_0[] = {
 	TAC5X1X_EVENT(3, "Boost MO"),
 };
 
-#define LTCH_TO_MASK_STR_MAP(latch_reg, map) (\
+#define LTCH_TO_MASK_STR_MAP(latch_reg, str_map, map_size) (\
 	(struct interrupt_info){ \
 		.reg = (latch_reg), \
-		.count = ARRAY_SIZE((map)), \
-		.mask_str_map = (map), \
+		.count = (map_size), \
+		.mask_str_map = (str_map), \
 	})
 
 static const struct interrupt_info intr_info_list[] = {
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_CHX_LTCH, int_chx_latch),
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_IN_CH1_LTCH, in_ch1_latch),
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_IN_CH2_LTCH, in_ch2_latch),
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_OUT_CH1_LTCH, out_ch1_latch),
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_OUT_CH2_LTCH, out_ch2_latch),
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_INT_LTCH1, int_latch1),
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_INT_LTCH2, int_latch2),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_CHX_LTCH, int_chx_latch,
+			     ARRAY_SIZE(int_chx_latch)),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_IN_CH1_LTCH, in_ch1_latch,
+			     ARRAY_SIZE(in_ch1_latch)),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_IN_CH2_LTCH, in_ch2_latch,
+			     ARRAY_SIZE(in_ch2_latch)),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_OUT_CH1_LTCH, out_ch1_latch,
+			     ARRAY_SIZE(out_ch1_latch)),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_OUT_CH2_LTCH, out_ch2_latch,
+			     ARRAY_SIZE(out_ch2_latch)),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_INT_LTCH1, int_latch1,
+			     ARRAY_SIZE(int_latch1)),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_INT_LTCH2, int_latch2,
+			     ARRAY_SIZE(int_latch2)),
 	/* This should be the last entry */
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_INT_LTCH0, int_latch_0),
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_INT_LTCH0, int_latch_0,
+			     ARRAY_SIZE(int_latch_0)),
 };
 
 static const struct regmap_range_cfg tac5x1x_ranges[] = {
@@ -234,7 +242,6 @@ static bool tac5x1x_volatile_regs(struct device *dev, unsigned int reg)
 
 	return is_volatile;
 }
-
 
 static const struct regmap_config tac5x1x_regmap = {
 	.max_register = 12 * 128,
@@ -306,7 +313,7 @@ static s32 tac5x1x_register_interrupt(struct tac5x1x_priv *tac5x1x)
 	struct device_node *np = tac5x1x->dev->of_node;
 	s32 ret, latch_count, i;
 	u32 *latch_regs;
-	u8 *latch_data;;
+	u8 *latch_data;
 
 	latch_count = ARRAY_SIZE(intr_info_list);
 	tac5x1x->irqinfo.irq = of_irq_get(np, 0);
@@ -371,7 +378,6 @@ static s32 tac5x1x_get_GPI1_gpio(struct snd_kcontrol *kcontrol,
 
 	return 0;
 };
-
 
 static const struct snd_kcontrol_new tac5x1x_GPIO1_I[] = {
 	{
@@ -565,7 +571,7 @@ static const char *const tac5x1x_output2_config_text[] = {
 };
 
 static const s32 tac5x1x_output2_config_values[] = {
-    0, 1, 2, 3, 4, 6
+	0, 1, 2, 3, 4, 6
 };
 
 static SOC_ENUM_SINGLE_DECL(tac5x1x_out1_config_enum, TAC5X1X_OUT1CFG0, 2,
