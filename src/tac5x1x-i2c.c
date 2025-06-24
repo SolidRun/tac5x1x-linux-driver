@@ -256,10 +256,9 @@ static const struct regmap_config tac5x1x_regmap = {
 static void process_one_interrupt(struct tac5x1x_priv *tac5x1x, s32 index,
 				  s32 value)
 {
-	u32 reg, map_count, i;
+	u32 map_count, i;
 	const struct mask_to_txt *map_items;
 
-	reg  = intr_info_list[index].reg;
 	map_count = intr_info_list[index].count;
 	map_items = intr_info_list[index].mask_str_map;
 
