@@ -261,9 +261,9 @@ static irqreturn_t irq_thread_func(s32 irq, void *dev_id)
 
 	latch_count = ARRAY_SIZE(intr_info_list);
 
-	ret = regmap_multi_reg_read(tac5x1x->regmap, tac5x1x->irqinfo.latch_regs,
-				    tac5x1x->irqinfo.latch_data,
-				    latch_count);
+	ret = regmap_multi_reg_read(tac5x1x->regmap,
+				    tac5x1x->irqinfo.latch_regs,
+				    tac5x1x->irqinfo.latch_data, latch_count);
 	if (ret) {
 		dev_err(tac5x1x->dev,
 			"interrupt: latch register read failed");
@@ -272,7 +272,8 @@ static irqreturn_t irq_thread_func(s32 irq, void *dev_id)
 
 	for (i = 0; i < latch_count; i++) {
 		dev_dbg(tac5x1x->dev, "reg=0x%0x, val=0x%02x",
-			tac5x1x->irqinfo.latch_regs[i], tac5x1x->irqinfo.latch_data[i]);
+			tac5x1x->irqinfo.latch_regs[i],
+			tac5x1x->irqinfo.latch_data[i]);
 		latch_set |= tac5x1x->irqinfo.latch_data[i] & 0xff;
 	}
 
@@ -315,8 +316,9 @@ static s32 tac5x1x_register_interrupt(struct tac5x1x_priv *tac5x1x)
 	tac5x1x->irqinfo.latch_regs = latch_regs;
 	tac5x1x->irqinfo.latch_data = latch_data;
 
-	ret = devm_request_threaded_irq(tac5x1x->dev, tac5x1x->irqinfo.irq, NULL,
-					irq_thread_func, IRQF_TRIGGER_FALLING | IRQF_ONESHOT,
+	ret = devm_request_threaded_irq(tac5x1x->dev, tac5x1x->irqinfo.irq,
+					NULL, irq_thread_func,
+					IRQF_TRIGGER_FALLING | IRQF_ONESHOT,
 					"TAC-IRQ", tac5x1x);
 	if (ret)
 		dev_err(tac5x1x->dev, "request irq failed, irq=%d ret %d\n",
@@ -361,7 +363,7 @@ static s32 tac5x1x_get_GPI1_gpio(struct snd_kcontrol *kcontrol,
 	return 0;
 };
 
-static const struct snd_kcontrol_new tac5x1x_GPIO1_I[] = {
+static const struct snd_kcontrol_new GPIO1_I[] = {
 	{
 		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
 		.name = "GPIO1 GPI",
@@ -371,7 +373,7 @@ static const struct snd_kcontrol_new tac5x1x_GPIO1_I[] = {
 	}
 };
 
-static const struct snd_kcontrol_new tac5x1x_GPIO2_I[] = {
+static const struct snd_kcontrol_new GPIO2_I[] = {
 	{
 		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
 		.name = "GPIO2 GPI",
@@ -558,8 +560,10 @@ static const s32 tac5x1x_output2_config_values[] = {
 
 static SOC_ENUM_SINGLE_DECL(tac5x1x_out1_config_enum, TAC5X1X_OUT1CFG0, 2,
 			tac5x1x_output_config_text);
-static SOC_VALUE_ENUM_SINGLE_DECL(tac5x1x_out2_config_enum, TAC5X1X_OUT2CFG0, 2, 0x7,
-				  tac5x1x_output2_config_text, tac5x1x_output2_config_values);
+static SOC_VALUE_ENUM_SINGLE_DECL(tac5x1x_out2_config_enum,
+				  TAC5X1X_OUT2CFG0, 2, 0x7,
+				  tac5x1x_output2_config_text,
+				  tac5x1x_output2_config_values);
 
 static const struct snd_kcontrol_new tac5x1x_dapm_out1_config_control[] = {
 	SOC_DAPM_ENUM("OUT1X Config MUX", tac5x1x_out1_config_enum),
@@ -751,8 +755,10 @@ static const struct snd_kcontrol_new tad5x1x_controls[] = {
 		       TAC5X1X_DACCH1B1, 4, 0xf, 0,
 		       playback_gain_cali_tlv),
 
-	SOC_SINGLE("ASI_RX_CH3_EN Playback Switch", TAC5X1X_PASIRXCH3, 5, 1, 0),
-	SOC_SINGLE("ASI_RX_CH4_EN Playback Switch", TAC5X1X_PASIRXCH4, 5, 1, 0),
+	SOC_SINGLE("ASI_RX_CH3_EN Playback Switch",
+		   TAC5X1X_PASIRXCH3, 5, 1, 0),
+	SOC_SINGLE("ASI_RX_CH4_EN Playback Switch",
+		   TAC5X1X_PASIRXCH4, 5, 1, 0),
 	SOC_ENUM("ASI_RX_CH5_EN Playback", rx_ch5_asi_cfg_enum),
 	SOC_ENUM("ASI_RX_CH6_EN Playback", rx_ch6_asi_cfg_enum),
 	SOC_ENUM("ASI_RX_CH7_EN Playback", rx_ch7_asi_cfg_enum),
@@ -798,7 +804,7 @@ static const struct snd_kcontrol_new taa5x12_controls[] = {
 			 2, 0, 63, 0),
 };
 
-static const struct snd_kcontrol_new tac5x12_tolerance_controls[] = {
+static const struct snd_kcontrol_new tolerance_ctrls[] = {
 	SOC_ENUM("ADC1 Common-mode Tolerance", tac5x1x_adc1_tolerance_enum),
 	SOC_ENUM("ADC2 Common-mode Tolerance", tac5x1x_adc2_tolerance_enum),
 };
@@ -832,7 +838,7 @@ static const struct snd_kcontrol_new tac5x1x_pdm_controls[] = {
 			 2, 0, 63, 0),
 };
 
-static const struct snd_kcontrol_new taa5x1x_ip_controls[] = {
+static const struct snd_kcontrol_new taa_ip_controls[] = {
 	SOC_ENUM("DIAG_SHT_TERM", diag_cfg1_sht_term_enum),
 	SOC_ENUM("DIAG_SHT_VBAT_IN", diag_cfg1_vbat_in_enum),
 	SOC_ENUM("DIAG_SHT_GND", diag_cfg2_sht_gnd_enum),
@@ -908,7 +914,7 @@ static const struct snd_soc_dapm_widget tad5x12_dapm_widgets[] = {
 			    &rx_ch2_asi_switch),
 };
 
-static const struct snd_soc_dapm_widget tac5x1x_dapm_pdm_widgets[] = {
+static const struct snd_soc_dapm_widget tac5x1x_pdm_widgets[] = {
 	/* PDM */
 	SND_SOC_DAPM_INPUT("DIN1"),
 	SND_SOC_DAPM_INPUT("DIN2"),
@@ -931,7 +937,7 @@ static const struct snd_soc_dapm_widget tac5x1x_dapm_pdm_widgets[] = {
 			    &tx_ch4_asi_switch),
 };
 
-static const struct snd_soc_dapm_widget tac5x1x_common_dapm_widgets[] = {
+static const struct snd_soc_dapm_widget tac5x1x_common_widgets[] = {
 	SND_SOC_DAPM_MUX("IN1 Source Mux", SND_SOC_NOPM, 0, 0,
 			 tac5x1x_dapm_in1_source_control),
 	SND_SOC_DAPM_MUX("IN2 Source Mux", SND_SOC_NOPM, 0, 0,
@@ -940,7 +946,7 @@ static const struct snd_soc_dapm_widget tac5x1x_common_dapm_widgets[] = {
 	SND_SOC_DAPM_AIF_OUT("AIF OUT", "ASI Capture", 0, SND_SOC_NOPM, 0, 0),
 };
 
-static const struct snd_soc_dapm_widget tad5x1x_common_dapm_widgets[] = {
+static const struct snd_soc_dapm_widget tad_common_widgets[] = {
 	SND_SOC_DAPM_MUX("IN1 Source Mux", SND_SOC_NOPM, 0, 0,
 			 tad5x1x_dapm_in1_source_control),
 	SND_SOC_DAPM_MUX("IN2 Source Mux", SND_SOC_NOPM, 0, 0,
@@ -1033,7 +1039,7 @@ static const struct snd_soc_dapm_route tad5x12_dapm_routes[] = {
 	{"OUT2", NULL, "Right DAC Power"},
 };
 
-static const struct snd_soc_dapm_route tac5x1x_dapm_pdm_routes[] = {
+static const struct snd_soc_dapm_route tac5x1x_pdm_routes[] = {
 	/* PDM channel1 & Channel2 */
 	{"IN1 Source Mux", "PDM", "DIN1"},
 	{"IN2 Source Mux", "PDM", "DIN2"},
@@ -1067,7 +1073,7 @@ static const struct snd_soc_dapm_route tac5x1x_dapm_pdm_routes[] = {
 	{"AIF OUT", NULL, "ADC Power"},
 };
 
-static const struct snd_soc_dapm_route tac5x1x_common_dapm_routes[] = {
+static const struct snd_soc_dapm_route tac_common_routes[] = {
 	{"ADC Power", NULL, "Mic Bias"},
 	{"AIF OUT", NULL, "ADC Power"},
 };
@@ -1116,7 +1122,8 @@ static s32 tac5x1x_pwr_ctrl(struct snd_soc_component *component,
 
 	ret = snd_soc_component_update_bits(component, TAC5X1X_VREF,
 					    TAC5X1X_VREF_SLEEP_EXIT_VREF_EN |
-					    TAC5X1X_VREF_SLEEP_ACTIVE_MASK, active_ctrl);
+					    TAC5X1X_VREF_SLEEP_ACTIVE_MASK,
+					    active_ctrl);
 	if (ret < 0) {
 		dev_err(tac5x1x->dev,
 			"%s, device active or sleep failed!, ret %d/n",
@@ -1125,7 +1132,8 @@ static s32 tac5x1x_pwr_ctrl(struct snd_soc_component *component,
 	}
 
 	ret = snd_soc_component_update_bits(component, TAC5X1X_PWR_CFG,
-					    TAC5X1X_PWR_CFG_UAD_EN | TAC5X1X_PWR_CFG_UAG_EN |
+					    TAC5X1X_PWR_CFG_UAD_EN |
+					    TAC5X1X_PWR_CFG_UAG_EN |
 					    TAC5X1X_PWR_CFG_VAD_EN, pwr_ctrl);
 	if (ret < 0)
 		dev_err(tac5x1x->dev,
@@ -1196,7 +1204,8 @@ static s32 tac5x1x_set_dai_fmt(struct snd_soc_dai *codec_dai, u32 fmt)
 	return 0;
 }
 
-static s32 tac5x1x_hw_params(struct snd_pcm_substream *substream, struct snd_pcm_hw_params *params,
+static s32 tac5x1x_hw_params(struct snd_pcm_substream *substream,
+			     struct snd_pcm_hw_params *params,
 			     struct snd_soc_dai *dai)
 {
 	struct snd_soc_component *component = dai->component;
@@ -1249,7 +1258,8 @@ static s32 tac5x1x_hw_params(struct snd_pcm_substream *substream, struct snd_pcm
 		return -EINVAL;
 	}
 
-	snd_soc_component_update_bits(component, TAC5X1X_CLK0, TAC5X1X_PASI_SAMP_RATE_MASK,
+	snd_soc_component_update_bits(component, TAC5X1X_CLK0,
+				      TAC5X1X_PASI_SAMP_RATE_MASK,
 				      sample_rate << 2);
 	snd_soc_component_update_bits(component, TAC5X1X_PASI0,
 				      TAC5X1X_PASI_DATALEN_MASK, word_length);
@@ -1262,13 +1272,15 @@ static s32 tac5x1x_set_bias_level(struct snd_soc_component *component,
 				  enum snd_soc_bias_level level)
 {
 	s32 ret;
-	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
+	struct tac5x1x_priv *tac5x1x =
+			snd_soc_component_get_drvdata(component);
 
 	switch (level) {
 	case SND_SOC_BIAS_ON:
 		ret = tac5x1x_pwr_ctrl(component, true);
 		if (ret < 0)
-			dev_err(tac5x1x->dev, "%s, power up failed!/n", __func__);
+			dev_err(tac5x1x->dev,
+				"%s, power up failed!/n", __func__);
 		break;
 	case SND_SOC_BIAS_PREPARE:
 		break;
@@ -1277,7 +1289,8 @@ static s32 tac5x1x_set_bias_level(struct snd_soc_component *component,
 	case SND_SOC_BIAS_OFF:
 		ret = tac5x1x_pwr_ctrl(component, false);
 		if (ret < 0)
-			dev_err(tac5x1x->dev, "%s, power down failed!/n", __func__);
+			dev_err(tac5x1x->dev,
+				"%s, power down failed!/n", __func__);
 		break;
 	}
 
@@ -1352,43 +1365,52 @@ static void tac5x1x_setup_gpios(struct snd_soc_component *component)
 	/* setup GPIO functions */
 	/* GPIO1 */
 	if (gpio_func[0] <= TAC5X1X_GPIO_DAISY_OUT) {
-		snd_soc_component_update_bits(component, TAC5X1X_GPIO1, TAC5X1X_GPIOX_CFG_MASK,
+		snd_soc_component_update_bits(component, TAC5X1X_GPIO1,
+					      TAC5X1X_GPIOX_CFG_MASK,
 					      gpio_func[0] << 4);
-		snd_soc_component_update_bits(component, TAC5X1X_GPIO1, TAC5X1X_GPIOX_DRV_MASK,
+		snd_soc_component_update_bits(component, TAC5X1X_GPIO1,
+					      TAC5X1X_GPIOX_DRV_MASK,
 					      gpio_drive[0]);
 
 		if (gpio_func[0] == TAC5X1X_GPIO_GPI)
-			snd_soc_add_component_controls(component, tac5x1x_GPIO1_I,
-						       ARRAY_SIZE(tac5x1x_GPIO1_I));
+			snd_soc_add_component_controls(component, GPIO1_I,
+						       ARRAY_SIZE(GPIO1_I));
 	}
 	/* GPIO2 */
 	if (gpio_func[1] <= TAC5X1X_GPIO_DAISY_OUT) {
-		snd_soc_component_update_bits(component, TAC5X1X_GPIO2, TAC5X1X_GPIOX_CFG_MASK,
+		snd_soc_component_update_bits(component, TAC5X1X_GPIO2,
+					      TAC5X1X_GPIOX_CFG_MASK,
 					      gpio_func[1] << 4);
-		snd_soc_component_update_bits(component, TAC5X1X_GPIO2, TAC5X1X_GPIOX_DRV_MASK,
+		snd_soc_component_update_bits(component, TAC5X1X_GPIO2,
+					      TAC5X1X_GPIOX_DRV_MASK,
 					      gpio_drive[1]);
 
 		if (gpio_func[1] == TAC5X1X_GPIO_GPI)
-			snd_soc_add_component_controls(component, tac5x1x_GPIO2_I,
-						       ARRAY_SIZE(tac5x1x_GPIO2_I));
+			snd_soc_add_component_controls(component, GPIO2_I,
+						       ARRAY_SIZE(GPIO2_I));
 	}
 	/* GPO1 */
 	if (gpio_func[2] <= TAC5X1X_GPIO_DAISY_OUT) {
-		snd_soc_component_update_bits(component, TAC5X1X_GPO1, TAC5X1X_GPIOX_CFG_MASK,
+		snd_soc_component_update_bits(component, TAC5X1X_GPO1,
+					      TAC5X1X_GPIOX_CFG_MASK,
 					      gpio_func[2] << 4);
-		snd_soc_component_update_bits(component, TAC5X1X_GPO1, TAC5X1X_GPIOX_DRV_MASK,
+		snd_soc_component_update_bits(component, TAC5X1X_GPO1,
+					      TAC5X1X_GPIOX_DRV_MASK,
 					      gpio_drive[2]);
 	}
 
 	/* GPI1 */
 	if (tac5x1x->gpio_setup->gpi1_func) {
-		snd_soc_component_update_bits(component, TAC5X1X_GPI1, TAC5X1X_GPI1_CFG_MASK,
+		snd_soc_component_update_bits(component, TAC5X1X_GPI1,
+					      TAC5X1X_GPI1_CFG_MASK,
 					      TAC5X1X_GPI1_CFG_MASK);
-		snd_soc_add_component_controls(component, tac5x1x_GPI1, ARRAY_SIZE(tac5x1x_GPI1));
+		snd_soc_add_component_controls(component, tac5x1x_GPI1,
+					       ARRAY_SIZE(tac5x1x_GPI1));
 	}
 	/*GPA GPIO*/
 	if (tac5x1x->gpio_setup->gpa_gpio)
-		snd_soc_component_update_bits(component, TAC5X1X_INTF5, TAC5X1X_GPA_CFG_MASK,
+		snd_soc_component_update_bits(component, TAC5X1X_INTF5,
+					      TAC5X1X_GPA_CFG_MASK,
 					      TAC5X1X_GPA_CFG_MASK);
 }
 
@@ -1403,7 +1425,8 @@ static s32 tac5x1x_reset(struct snd_soc_component *component)
 	usleep_range(10000, 100000);
 
 	for (index = 0; index < ARRAY_SIZE(tac5x1x_reg_defaults); index++) {
-		ret = snd_soc_component_write(component, tac5x1x_reg_defaults[index].reg,
+		ret = snd_soc_component_write(component,
+					      tac5x1x_reg_defaults[index].reg,
 					      tac5x1x_reg_defaults[index].def);
 		if (ret < 0)
 			return ret;
@@ -1422,27 +1445,33 @@ static s32 tac5x1x_add_controls(struct snd_soc_component *component)
 	case TAA5212:
 		fallthrough;
 	case TAA5412:
-		ret = snd_soc_add_component_controls(component, tac5x12_tolerance_controls,
-						     ARRAY_SIZE(tac5x12_tolerance_controls));
+		ret =
+		 snd_soc_add_component_controls(component, tolerance_ctrls,
+						ARRAY_SIZE(tolerance_ctrls));
 		if (ret)
 			return ret;
-		ret = snd_soc_add_component_controls(component, taa5x1x_ip_controls,
-						     ARRAY_SIZE(taa5x1x_ip_controls));
+		ret =
+		 snd_soc_add_component_controls(component,
+						taa_ip_controls,
+						ARRAY_SIZE(taa_ip_controls));
 		if (ret)
 			return ret;
 		break;
 	/* For Mono */
 	case TAC5111:
 	case TAC5211:
-		ret = snd_soc_add_component_controls(component, tac5x11_controls,
-						     ARRAY_SIZE(tac5x11_controls));
+		ret =
+		 snd_soc_add_component_controls(component,
+						tac5x11_controls,
+						ARRAY_SIZE(tac5x11_controls));
 		if (ret)
 			return ret;
 	fallthrough;
 	case TAC5311:
 	case TAC5411:
-		ret = snd_soc_add_component_controls(component, tad5x1x_controls,
-						     ARRAY_SIZE(tad5x1x_controls));
+		ret =
+		 snd_soc_add_component_controls(component, tad5x1x_controls,
+						ARRAY_SIZE(tad5x1x_controls));
 		if (ret)
 			return ret;
 		break;
@@ -1452,22 +1481,26 @@ static s32 tac5x1x_add_controls(struct snd_soc_component *component)
 		fallthrough;
 	case TAC5312:
 	case TAC5412:
-		ret = snd_soc_add_component_controls(component, tac5x12_tolerance_controls,
-						     ARRAY_SIZE(tac5x12_tolerance_controls));
+		ret =
+		 snd_soc_add_component_controls(component, tolerance_ctrls,
+						ARRAY_SIZE(tolerance_ctrls));
 		if (ret)
 			return ret;
-		ret = snd_soc_add_component_controls(component, tad5x1x_controls,
-						     ARRAY_SIZE(tad5x1x_controls));
-		if (ret)
-			return ret;
-
-		ret = snd_soc_add_component_controls(component, taa5x12_controls,
-						     ARRAY_SIZE(taa5x12_controls));
+		ret =
+		 snd_soc_add_component_controls(component, tad5x1x_controls,
+						ARRAY_SIZE(tad5x1x_controls));
 		if (ret)
 			return ret;
 
-		ret = snd_soc_add_component_controls(component, tad5x12_controls,
-						     ARRAY_SIZE(tad5x12_controls));
+		ret =
+		 snd_soc_add_component_controls(component, taa5x12_controls,
+						ARRAY_SIZE(taa5x12_controls));
+		if (ret)
+			return ret;
+
+		ret =
+		 snd_soc_add_component_controls(component, tad5x12_controls,
+						ARRAY_SIZE(tad5x12_controls));
 		if (ret)
 			return ret;
 		break;
@@ -1509,11 +1542,14 @@ static s32 tac5x1x_add_ip_diag_controls(struct snd_soc_component *component)
 	case TAC5411:
 	case TAC5412:
 		if (tac5x1x->input_diag_config.in_ch_en) {
-			ret = snd_soc_add_component_controls(component, taa5x1x_ip_controls,
-							     ARRAY_SIZE(taa5x1x_ip_controls));
+			ret =
+			 snd_soc_add_component_controls(component,
+							taa_ip_controls,
+							ARRAY_SIZE(taa_ip_controls));
 			if (ret)
 				return ret;
-			snd_soc_component_update_bits(component, TAC5X1X_DIAG_CFG0,
+			snd_soc_component_update_bits(component,
+						      TAC5X1X_DIAG_CFG0,
 						      TAC5X1X_IN_CH_DIAG_EN_MASK,
 						      TAC5X1X_IN_CH_DIAG_EN_MASK);
 		}
@@ -1532,9 +1568,11 @@ static s32 tac5x1x_add_ip_diag_controls(struct snd_soc_component *component)
 						      TAC5X1X_INCL_AC_COUP_MASK,
 						      TAC5X1X_INCL_AC_COUP_MASK);
 		}
-		snd_soc_component_update_bits(component, TAC5X1X_DIAG_CFG7, 0xff,
+		snd_soc_component_update_bits(component, TAC5X1X_DIAG_CFG7,
+					      0xff,
 					      tac5x1x->micbias_threshold[0]);
-		snd_soc_component_update_bits(component, TAC5X1X_DIAG_CFG6, 0xff,
+		snd_soc_component_update_bits(component, TAC5X1X_DIAG_CFG6,
+					      0xff,
 					      tac5x1x->micbias_threshold[1]);
 		tac5x1x_register_interrupt(tac5x1x);
 		fallthrough;
@@ -1544,10 +1582,10 @@ static s32 tac5x1x_add_ip_diag_controls(struct snd_soc_component *component)
 	case TAC5212:
 	case TAD5112:
 	case TAD5212:
-		snd_soc_component_update_bits(component, TAC5X1X_DIAG_CFG9, 0xff,
-					      tac5x1x->gpa_threshold[0]);
-		snd_soc_component_update_bits(component, TAC5X1X_DIAG_CFG8, 0xff,
-					      tac5x1x->gpa_threshold[1]);
+		snd_soc_component_update_bits(component, TAC5X1X_DIAG_CFG9,
+					      0xff, tac5x1x->gpa_threshold[0]);
+		snd_soc_component_update_bits(component, TAC5X1X_DIAG_CFG8,
+					      0xff, tac5x1x->gpa_threshold[1]);
 		break;
 	default:
 		break;
@@ -1558,8 +1596,10 @@ static s32 tac5x1x_add_ip_diag_controls(struct snd_soc_component *component)
 
 static s32 tac5x1x_add_widgets(struct snd_soc_component *component)
 {
-	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
-	struct snd_soc_dapm_context *dapm = snd_soc_component_get_dapm(component);
+	struct tac5x1x_priv *tac5x1x =
+		snd_soc_component_get_drvdata(component);
+	struct snd_soc_dapm_context *dapm =
+		snd_soc_component_get_dapm(component);
 	s32 *gpio_func = tac5x1x->gpio_setup->gpio_func;
 	s32 ret;
 
@@ -1568,8 +1608,9 @@ static s32 tac5x1x_add_widgets(struct snd_soc_component *component)
 	case TAC5211:
 	case TAC5311:
 	case TAC5411:
-		ret = snd_soc_dapm_new_controls(dapm, tad5x1x_dapm_widgets,
-						ARRAY_SIZE(tad5x1x_dapm_widgets));
+		ret =
+		 snd_soc_dapm_new_controls(dapm, tad5x1x_dapm_widgets,
+					   ARRAY_SIZE(tad5x1x_dapm_widgets));
 		if (ret)
 			return ret;
 		ret = snd_soc_dapm_add_routes(dapm, tad5x1x_dapm_routes,
@@ -1581,16 +1622,18 @@ static s32 tac5x1x_add_widgets(struct snd_soc_component *component)
 	case TAC5212:
 	case TAC5312:
 	case TAC5412:
-		ret = snd_soc_dapm_new_controls(dapm, tad5x1x_dapm_widgets,
-						ARRAY_SIZE(tad5x1x_dapm_widgets));
+		ret =
+		 snd_soc_dapm_new_controls(dapm, tad5x1x_dapm_widgets,
+					   ARRAY_SIZE(tad5x1x_dapm_widgets));
 		if (ret)
 			return ret;
 		ret = snd_soc_dapm_add_routes(dapm, tad5x1x_dapm_routes,
 					      ARRAY_SIZE(tad5x1x_dapm_routes));
 		if (ret)
 			return ret;
-		ret = snd_soc_dapm_new_controls(dapm, tad5x12_dapm_widgets,
-						ARRAY_SIZE(tad5x12_dapm_widgets));
+		ret =
+		 snd_soc_dapm_new_controls(dapm, tad5x12_dapm_widgets,
+					   ARRAY_SIZE(tad5x12_dapm_widgets));
 		if (ret)
 			return ret;
 		ret = snd_soc_dapm_add_routes(dapm, tad5x12_dapm_routes,
@@ -1600,8 +1643,9 @@ static s32 tac5x1x_add_widgets(struct snd_soc_component *component)
 		fallthrough;
 	case TAA5212:
 	case TAA5412:
-		ret = snd_soc_dapm_new_controls(dapm, taa5x12_dapm_widgets,
-						ARRAY_SIZE(taa5x12_dapm_widgets));
+		ret =
+		 snd_soc_dapm_new_controls(dapm, taa5x12_dapm_widgets,
+					   ARRAY_SIZE(taa5x12_dapm_widgets));
 		if (ret)
 			return ret;
 		ret = snd_soc_dapm_add_routes(dapm, taa5x12_dapm_routes,
@@ -1611,13 +1655,15 @@ static s32 tac5x1x_add_widgets(struct snd_soc_component *component)
 		break;
 	case TAD5212:
 	case TAD5112:
-		ret = snd_soc_dapm_new_controls(dapm, tad5xx_dapm_widgets,
-						ARRAY_SIZE(tad5xx_dapm_widgets));
+		ret =
+		 snd_soc_dapm_new_controls(dapm, tad5xx_dapm_widgets,
+					   ARRAY_SIZE(tad5xx_dapm_widgets));
 		if (ret)
 			return ret;
 
-		ret = snd_soc_dapm_new_controls(dapm, tad5x12_dapm_widgets,
-						ARRAY_SIZE(tad5x12_dapm_widgets));
+		ret =
+		 snd_soc_dapm_new_controls(dapm, tad5x12_dapm_widgets,
+					   ARRAY_SIZE(tad5x12_dapm_widgets));
 		if (ret)
 			return ret;
 		ret = snd_soc_dapm_add_routes(dapm, tad5x12_dapm_routes,
@@ -1630,31 +1676,35 @@ static s32 tac5x1x_add_widgets(struct snd_soc_component *component)
 		break;
 	}
 
-	if (!(tac5x1x->codec_type == TAD5212 || tac5x1x->codec_type == TAD5112)) {
-		ret = snd_soc_dapm_new_controls(dapm, tac5x1x_common_dapm_widgets,
-						ARRAY_SIZE(tac5x1x_common_dapm_widgets));
+	if (!(tac5x1x->codec_type == TAD5212 ||
+	      tac5x1x->codec_type == TAD5112)) {
+		ret =
+		 snd_soc_dapm_new_controls(dapm, tac5x1x_common_widgets,
+					   ARRAY_SIZE(tac5x1x_common_widgets));
 		if (ret)
 			return ret;
 
-		ret = snd_soc_dapm_add_routes(dapm, tac5x1x_common_dapm_routes,
-					      ARRAY_SIZE(tac5x1x_common_dapm_routes));
+		ret = snd_soc_dapm_add_routes(dapm, tac_common_routes,
+					      ARRAY_SIZE(tac_common_routes));
 		if (ret)
 			return ret;
 	} else {
-		ret = snd_soc_dapm_new_controls(dapm, tad5x1x_common_dapm_widgets,
-						ARRAY_SIZE(tad5x1x_common_dapm_widgets));
+		ret =
+		 snd_soc_dapm_new_controls(dapm, tad_common_widgets,
+					   ARRAY_SIZE(tad_common_widgets));
 		if (ret)
 			return ret;
 	}
 	/* If enabled PDM GPIO*/
 	if (memchr(gpio_func, TAC5X1X_GPIO_PDMCLK,
 		   sizeof(*gpio_func) / sizeof(gpio_func[0]))) {
-		ret = snd_soc_dapm_new_controls(dapm, tac5x1x_dapm_pdm_widgets,
-						ARRAY_SIZE(tac5x1x_dapm_pdm_widgets));
+		ret =
+		 snd_soc_dapm_new_controls(dapm, tac5x1x_pdm_widgets,
+					   ARRAY_SIZE(tac5x1x_pdm_widgets));
 		if (ret)
 			return ret;
-		ret = snd_soc_dapm_add_routes(dapm, tac5x1x_dapm_pdm_routes,
-					      ARRAY_SIZE(tac5x1x_dapm_pdm_routes));
+		ret = snd_soc_dapm_add_routes(dapm, tac5x1x_pdm_routes,
+					      ARRAY_SIZE(tac5x1x_pdm_routes));
 		if (ret)
 			return ret;
 	}
@@ -1682,18 +1732,21 @@ static int tac5x1x_setup_adc_impedance(struct device *dev,
 static s32 tac5x1x_component_probe(struct snd_soc_component *component)
 {
 	s32 ret;
-	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
+	struct tac5x1x_priv *tac5x1x =
+				snd_soc_component_get_drvdata(component);
 
 	tac5x1x->component = component;
 	ret = tac5x1x_add_controls(component);
 	if (ret < 0) {
-		dev_err(tac5x1x->dev, "%s, add control failed\n", __func__);
+		dev_err(tac5x1x->dev,
+			"%s, add control failed\n", __func__);
 		return ret;
 	}
 
 	ret = tac5x1x_add_widgets(component);
 	if (ret < 0) {
-		dev_err(tac5x1x->dev, "%s, device widget addition failed\n", __func__);
+		dev_err(tac5x1x->dev,
+			"%s, device widget addition failed\n", __func__);
 		return ret;
 	}
 
@@ -1710,7 +1763,8 @@ static s32 tac5x1x_component_probe(struct snd_soc_component *component)
 
 	ret = tac5x1x_add_ip_diag_controls(component);
 	if (ret < 0) {
-		dev_err(tac5x1x->dev, "%s, add Ip diag control failed\n", __func__);
+		dev_err(tac5x1x->dev,
+			"%s add diag control failed\n", __func__);
 		return ret;
 	}
 	return ret;
@@ -1741,7 +1795,8 @@ static s32 tac5x1x_soc_resume(struct snd_soc_component *component)
 		snd_soc_component_get_drvdata(component);
 	s32 ret;
 
-	ret = regulator_bulk_enable(tac5x1x_num_regulators, tac5x1x_regulators);
+	ret = regulator_bulk_enable(tac5x1x_num_regulators,
+				    tac5x1x_regulators);
 	if (ret) {
 		dev_err(tac5x1x->dev, "Failed to enable regulators\n");
 		return ret;
@@ -1757,7 +1812,7 @@ static s32 tac5x1x_soc_resume(struct snd_soc_component *component)
 #define tac5x1x_soc_resume	NULL
 #endif /* CONFIG_PM */
 
-static const struct snd_soc_component_driver soc_component_dev_tac5x1x = {
+static const struct snd_soc_component_driver component_tac5x1x = {
 	.probe			= tac5x1x_component_probe,
 	.set_bias_level		= tac5x1x_set_bias_level,
 	.suspend		= tac5x1x_soc_suspend,
@@ -1774,7 +1829,7 @@ static const struct snd_soc_component_driver soc_component_dev_tac5x1x = {
 	.endianness		= 1,
 };
 
-static const struct snd_soc_component_driver soc_component_dev_taa5x1x = {
+static const struct snd_soc_component_driver component_taa5x1x = {
 	.probe			= tac5x1x_component_probe,
 	.set_bias_level		= tac5x1x_set_bias_level,
 	.suspend		= tac5x1x_soc_suspend,
@@ -1791,7 +1846,7 @@ static const struct snd_soc_component_driver soc_component_dev_taa5x1x = {
 	.endianness		= 1,
 };
 
-static const struct snd_soc_component_driver soc_component_dev_tad5x1x = {
+static const struct snd_soc_component_driver component_tad5x1x = {
 	.probe			= tac5x1x_component_probe,
 	.set_bias_level		= tac5x1x_set_bias_level,
 	.suspend		= tac5x1x_soc_suspend,
@@ -1822,12 +1877,14 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 	if (!tac5x1x_setup)
 		return -ENOMEM;
 
-	ret = fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,vref", &vref_value);
+	ret = fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,vref",
+				       &vref_value);
 	if (ret) {
 		dev_err(tac5x1x->dev, "Fail to get verf E:%d\n", ret);
 		goto out;
 	}
-	ret = fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,micbias-vg", &micbias_value);
+	ret = fwnode_property_read_u32(tac5x1x->dev->fwnode,
+				       "ti,micbias-vg", &micbias_value);
 	if (ret) {
 		dev_err(tac5x1x->dev, "Fail to get micbias-vg E:%d\n", ret);
 		goto out;
@@ -1847,7 +1904,8 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 				tac5x1x->micbias_vg = micbias_value;
 				break;
 			default:
-				dev_err(tac5x1x->dev, "Bad tac5x1x-micbias-vg value %d\n",
+				dev_err(tac5x1x->dev,
+					"Bad tac5x1x-micbias-vg value %d\n",
 					micbias_value);
 				tac5x1x->micbias_vg = TAC5X1X_MICBIAS_AVDD;
 				break;
@@ -1859,7 +1917,8 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 			if (micbias_value == TAC5X1X_MICBIAS_VREF) {
 				tac5x1x->micbias_vg = micbias_value;
 			} else {
-				dev_err(tac5x1x->dev, "Bad tac5x1x-micbias-vg value %d\n",
+				dev_err(tac5x1x->dev,
+					"Bad tac5x1x-micbias-vg value %d\n",
 					micbias_value);
 				tac5x1x->micbias_vg = TAC5X1X_MICBIAS_AVDD;
 			}
@@ -1867,7 +1926,8 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 			tac5x1x->vref_vg = vref_value;
 			break;
 		default:
-			dev_err(tac5x1x->dev, "Bad tac5x1x-vref-vg value %d\n", vref_value);
+			dev_err(tac5x1x->dev,
+				"Bad tac5x1x-vref-vg value %d\n", vref_value);
 			tac5x1x->vref_vg = TAC5X1X_VERF_2_5V;
 			tac5x1x->micbias_vg = TAC5X1X_MICBIAS_AVDD;
 			tac5x1x->micbias_en = true;
@@ -1877,24 +1937,27 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 
 	if (fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,gpi1-func",
 				     &tac5x1x_setup->gpi1_func))
-		dev_err(tac5x1x->dev, "%s, Fail to get gpi1-func value\n", __func__);
+		dev_err(tac5x1x->dev, "Fail to get gpi1-func value\n");
 
 	if (fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,gpa-gpio",
 				     &tac5x1x_setup->gpa_gpio))
-		dev_err(tac5x1x->dev, "%s, Fail to get gpa-gpio value\n", __func__);
+		dev_err(tac5x1x->dev, "Fail to get gpa-gpio value\n");
 
-	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode, "ti,gpios-func",
+	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode,
+					   "ti,gpios-func",
 					   tac5x1x_setup->gpio_func, 3))
-		dev_err(tac5x1x->dev, "%s, Fail to get gpios-func value\n", __func__);
-	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode, "ti,gpios-drive",
+		dev_err(tac5x1x->dev, "Fail to get gpios-func value\n");
+	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode,
+					   "ti,gpios-drive",
 					   tac5x1x_setup->gpio_drive, 3))
-		dev_err(tac5x1x->dev, "%s, Fail to get gpios-drive value\n", __func__);
+		dev_err(tac5x1x->dev, "Fail to get gpios-drive value\n");
 
 	tac5x1x->gpa_threshold[0] = TAC5X1X_GPA_LOW_THRESHOLD;
 	tac5x1x->gpa_threshold[1] = TAC5X1X_GPA_HIGH_THRESHOLD;
-	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode, "ti,gpa-threshold",
+	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode,
+					   "ti,gpa-threshold",
 					   tac5x1x->gpa_threshold, 2))
-		dev_err(tac5x1x->dev, "%s, Fail to get ti,gpa-threshold value\n", __func__);
+		dev_err(tac5x1x->dev, "Fail to get ti,gpa-threshold value\n");
 
 	tac5x1x->gpio_setup = tac5x1x_setup;
 	tac5x1x->adc_impedance[0] = -1;
@@ -1907,15 +1970,19 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 	switch (tac5x1x->codec_type) {
 	case TAA5212:
 	case TAC5212:
-		if (fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,adc2-impedance",
+		if (fwnode_property_read_u32(tac5x1x->dev->fwnode,
+					     "ti,adc2-impedance",
 					     &tac5x1x->adc_impedance[1]))
-			dev_warn(tac5x1x->dev, "Fail to get ti,adc2-impedance value\n");
+			dev_warn(tac5x1x->dev,
+				 "Fail to get ti,adc2-impedance value\n");
 		fallthrough;
 	case TAC5211:
 	case TAC5111:
-		if (fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,adc1-impedance",
+		if (fwnode_property_read_u32(tac5x1x->dev->fwnode,
+					     "ti,adc1-impedance",
 					     &tac5x1x->adc_impedance[0]))
-			dev_warn(tac5x1x->dev, "Fail to get ti,adc1-impedance value\n");
+			dev_warn(tac5x1x->dev,
+				 "Fail to get ti,adc1-impedance value\n");
 
 		fallthrough;
 	case TAC5112:
@@ -1928,29 +1995,39 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 	case TAC5311:
 	case TAC5312:
 		tac5x1x->input_diag_config.in_ch_en = 0;
-		if (fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,in-ch-en",
+		if (fwnode_property_read_u32(tac5x1x->dev->fwnode,
+					     "ti,in-ch-en",
 					     &input_config.in_ch_en))
-			dev_err(tac5x1x->dev, "%s, Fail to get ti,in-ch-en value\n", __func__);
+			dev_err(tac5x1x->dev,
+				"Fail to get ti,in-ch-en value\n");
 		tac5x1x->input_diag_config.out_ch_en = 0;
 		if (fwnode_property_read_u32(tac5x1x->dev->fwnode,
-					     "ti,out-ch-en", &input_config.in_ch_en))
-			dev_err(tac5x1x->dev, "%s, Fail to get ti,out-ch-en value\n", __func__);
+					     "ti,out-ch-en",
+					     &input_config.in_ch_en))
+			dev_err(tac5x1x->dev,
+				"Fail to get ti,out-ch-en value\n");
 		tac5x1x->input_diag_config.incl_se_inm = 0;
-		if (fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,incl-se-inm",
+		if (fwnode_property_read_u32(tac5x1x->dev->fwnode,
+					     "ti,incl-se-inm",
 					     &input_config.incl_se_inm))
-			dev_err(tac5x1x->dev, "%s, Fail to get ti,incl-se-inm value\n", __func__);
+			dev_err(tac5x1x->dev,
+				"Fail to get ti,incl-se-inm value\n");
 		tac5x1x->input_diag_config.incl_ac_coup = 0;
 		if (fwnode_property_read_u32(tac5x1x->dev->fwnode,
-					     "ti,incl-ac-coup", &input_config.incl_ac_coup))
-			dev_err(tac5x1x->dev, "%s, Fail to get ti,incl-ac-coup value\n", __func__);
+					     "ti,incl-ac-coup",
+					     &input_config.incl_ac_coup))
+			dev_err(tac5x1x->dev,
+				"Fail to get ti,incl-ac-coup value\n");
 		tac5x1x->input_diag_config = input_config;
 
 		tac5x1x->micbias_threshold[0] = TAC5X1X_MICBIAS_LOW_THRESHOLD;
 		tac5x1x->micbias_threshold[1] = TAC5X1X_MICBIAS_HIGH_THRESHOLD;
-		if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode, "ti,micbias-threshold",
-						   tac5x1x->micbias_threshold, 2))
-			dev_err(tac5x1x->dev, "%s, Fail to get ti,micbias-threshold value\n",
-				__func__);
+		if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode,
+						   "ti,micbias-threshold",
+						   tac5x1x->micbias_threshold,
+						   2))
+			dev_err(tac5x1x->dev,
+				"Fail to get ti,micbias-threshold value\n");
 		break;
 	}
 out:
@@ -1962,16 +2039,19 @@ static s32 tac5x1x_setup_regulators(struct device *dev,
 {
 	int ret;
 
-	ret = devm_regulator_bulk_get(dev, tac5x1x_num_regulators, tac5x1x_regulators);
+	ret = devm_regulator_bulk_get(dev, tac5x1x_num_regulators,
+				      tac5x1x_regulators);
 	if (ret) {
 		dev_err(dev, "Failed to get regulators\n");
 		return ret;
 	}
 
-	ret = regulator_bulk_enable(tac5x1x_num_regulators, tac5x1x_regulators);
+	ret = regulator_bulk_enable(tac5x1x_num_regulators,
+				    tac5x1x_regulators);
 	if (ret) {
 		dev_err(dev, "Failed to enable regulators\n");
-		regulator_bulk_disable(tac5x1x_num_regulators, tac5x1x_regulators);
+		regulator_bulk_disable(tac5x1x_num_regulators,
+				       tac5x1x_regulators);
 		return ret;
 	}
 
@@ -2017,15 +2097,16 @@ static s32 tac5x1x_probe(struct device *dev, struct regmap *regmap,
 	/* update if vcom property is found */
 	if (tac5x1x->out2x_vcom_cfg != -1) {
 		snd_soc_component_update_bits(tac5x1x->component,
-					      TAC5X1X_OUT2CFG0, TAC5X1X_OUT2CFG0_VCOM_MASK,
+					      TAC5X1X_OUT2CFG0,
+					      TAC5X1X_OUT2CFG0_VCOM_MASK,
 					      tac5x1x->out2x_vcom_cfg);
 	}
 
 	switch (tac5x1x->codec_type) {
 	case TAA5212:
 	case TAA5412:
-		ret = devm_snd_soc_register_component(dev,
-						      &soc_component_dev_taa5x1x, &taa5x1x_dai, 1);
+		ret = devm_snd_soc_register_component(dev, &component_taa5x1x,
+						      &taa5x1x_dai, 1);
 		if (ret) {
 			dev_err(dev, "Failed to register component\n");
 			goto err_disable_regulators;
@@ -2039,8 +2120,8 @@ static s32 tac5x1x_probe(struct device *dev, struct regmap *regmap,
 	case TAC5312:
 	case TAC5411:
 	case TAC5412:
-		ret = devm_snd_soc_register_component(dev,
-						      &soc_component_dev_tac5x1x, &tac5x1x_dai, 1);
+		ret = devm_snd_soc_register_component(dev, &component_tac5x1x,
+						      &tac5x1x_dai, 1);
 		if (ret) {
 			dev_err(dev, "Failed to register component\n");
 			goto err_disable_regulators;
@@ -2048,8 +2129,8 @@ static s32 tac5x1x_probe(struct device *dev, struct regmap *regmap,
 		break;
 	case TAD5112:
 	case TAD5212:
-		ret = devm_snd_soc_register_component(dev,
-						      &soc_component_dev_tad5x1x, &tad5x1x_dai, 1);
+		ret = devm_snd_soc_register_component(dev, &component_tad5x1x,
+						      &tad5x1x_dai, 1);
 		if (ret) {
 			dev_err(dev, "Failed to register component\n");
 			goto err_disable_regulators;
