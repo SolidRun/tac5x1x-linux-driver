@@ -46,40 +46,23 @@ struct tac5x1x_irqinfo {
 	u8 *latch_data;
 };
 
-struct tac5x1x_dev {
-	u32 addr;
-	bool is_loading;
-};
-
 struct tac5x1x_priv {
 	struct snd_soc_component *component;
 	struct regmap *regmap;
 	struct device *dev;
 	enum tac5x1x_type codec_type;
-	bool pll_setup;
-	s32 irq;
 	s32 vref_vg;
-	s32 adc_en;
-	s32 dac_en;
 	s32 micbias_en;
 	s32 micbias_vg;
-	s32 agc_en;
 	s32 uad_en;
 	s32 vad_en;
 	s32 uag_en;
-	s32 dac_mute;
-	s32 dac_dig_vol[4];
-	s32 dac_chns;
-	u32 sysclk;
 	s32 micbias_threshold[2];
 	s32 gpa_threshold[2];
 	s32 adc_impedance[2];
 	s32 out2x_vcom_cfg;
-	u8 dev_name[20];
-	struct snd_soc_jack *jack;
 	struct tac5x1x_setup_gpio *gpio_setup;
 	struct tac5x1x_irqinfo irqinfo;
-	struct tac5x1x_dev tac5x1x_dev[2];
 	struct tac5x1x_input_diag_config input_diag_config;
 };
 
