@@ -26,8 +26,7 @@
 #define	TAC_PAGE_REG(reg)	((reg) % 128)
 #define	TAC5X1X_REG(page, reg)	(((page) * 128) + (reg))
 
-#define	TAC_PAGE1_SELECT	0x01
-#define	TAC5X1X_PGSEL		TAC5X1X_REG(0, 0x0)
+//#define	TAC5X1X_PGSEL		TAC5X1X_REG(0, 0x0)
 
 #define	TAC5X1X_RESET		TAC5X1X_REG(0, 0x1)
 #define	TAC5X1X_VREF		TAC5X1X_REG(0, 0x2)

@@ -27,6 +27,7 @@
 struct tac5x1x_setup_gpio {
 	s32 gpio_func[3];
 	s32 gpio_drive[3];
+	s32 pdm_input_pins[2];
 	s32 gpi1_func;
 	s32 gpa_gpio;
 };
@@ -247,7 +248,7 @@ static void process_one_interrupt(struct tac5x1x_priv *tac5x1x, s32 index,
 
 	for (i = 0; i < map_count; i++) {
 		if (value & map_items[i].mask)
-			dev_err(tac5x1x->dev, "Interrupt %s detected\n",
+			dev_dbg(tac5x1x->dev, "Interrupt %s detected\n",
 				map_items[i].name);
 	}
 }
@@ -267,7 +268,7 @@ static irqreturn_t irq_thread_func(s32 irq, void *dev_id)
 	if (ret) {
 		dev_err(tac5x1x->dev,
 			"interrupt: latch register read failed");
-		return IRQ_HANDLED;
+		return IRQ_NONE;
 	}
 
 	for (i = 0; i < latch_count; i++) {
@@ -326,72 +327,6 @@ static s32 tac5x1x_register_interrupt(struct tac5x1x_priv *tac5x1x)
 
 	return ret;
 }
-
-static s32 tac5x1x_get_GPIO1_gpio(struct snd_kcontrol *kcontrol,
-				  struct snd_ctl_elem_value *ucontrol)
-{
-	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
-	s32 val;
-
-	val = snd_soc_component_read(component, TAC5X1X_GPIOVAL);
-	ucontrol->value.integer.value[0] = !!(val & TAC5X1X_GPIO1_MON);
-
-	return 0;
-};
-
-static s32 tac5x1x_get_GPIO2_gpio(struct snd_kcontrol *kcontrol,
-				  struct snd_ctl_elem_value *ucontrol)
-{
-	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
-	s32 val;
-
-	val = snd_soc_component_read(component, TAC5X1X_GPIOVAL);
-	ucontrol->value.integer.value[0] = !!(val & TAC5X1X_GPIO2_MON);
-
-	return 0;
-};
-
-static s32 tac5x1x_get_GPI1_gpio(struct snd_kcontrol *kcontrol,
-				 struct snd_ctl_elem_value *ucontrol)
-{
-	struct snd_soc_component *component = snd_kcontrol_chip(kcontrol);
-	s32 val;
-
-	val = snd_soc_component_read(component, TAC5X1X_GPIOVAL);
-	ucontrol->value.integer.value[0] = !!(val & TAC5X1X_GPI1_MON);
-
-	return 0;
-};
-
-static const struct snd_kcontrol_new GPIO1_I[] = {
-	{
-		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
-		.name = "GPIO1 GPI",
-		.access = SNDRV_CTL_ELEM_ACCESS_READ,
-		.get = tac5x1x_get_GPIO1_gpio,
-		.info = snd_soc_info_bool_ext,
-	}
-};
-
-static const struct snd_kcontrol_new GPIO2_I[] = {
-	{
-		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
-		.name = "GPIO2 GPI",
-		.access = SNDRV_CTL_ELEM_ACCESS_READ,
-		.get = tac5x1x_get_GPIO2_gpio,
-		.info = snd_soc_info_bool_ext,
-	}
-};
-
-static const struct snd_kcontrol_new tac5x1x_GPI1[] = {
-	{
-		.iface = SNDRV_CTL_ELEM_IFACE_MIXER,
-		.name = "GPI1 GPI",
-		.access = SNDRV_CTL_ELEM_ACCESS_READ,
-		.get = tac5x1x_get_GPI1_gpio,
-		.info = snd_soc_info_bool_ext,
-	}
-};
 
 /* Record */
 /* ADC Analog/PDM Selection */
@@ -469,24 +404,6 @@ static const struct snd_kcontrol_new tac5x1x_dapm_adc1_fscale_control[] = {
 
 static const struct snd_kcontrol_new tac5x1x_dapm_adc2_fscale_control[] = {
 	SOC_DAPM_ENUM("ADC2 FSCALE MUX", tac5x1x_adc2_fscale_enum),
-};
-
-/* PDM Data input pin Selection */
-static const char *const pdm_pin_text[] = {
-	"Disable",
-	"GPIO1",
-	"GPIO2",
-	"GPI1",
-};
-
-static SOC_ENUM_SINGLE_DECL(pdm_12_pin_enum, TAC5X1X_INTF4, 2, pdm_pin_text);
-static SOC_ENUM_SINGLE_DECL(pdm_34_pin_enum, TAC5X1X_INTF4, 0, pdm_pin_text);
-static const struct snd_kcontrol_new pdm_12_pin_controls[] = {
-	SOC_DAPM_ENUM("PDM chn12 Datain Select", pdm_12_pin_enum),
-};
-
-static const struct snd_kcontrol_new pdm_34_pin_controls[] = {
-	SOC_DAPM_ENUM("PDM chn34 Datain Select", pdm_34_pin_enum),
 };
 
 static const char *const pdmclk_text[] = {
@@ -921,11 +838,6 @@ static const struct snd_soc_dapm_widget tac5x1x_pdm_widgets[] = {
 	SND_SOC_DAPM_INPUT("DIN3"),
 	SND_SOC_DAPM_INPUT("DIN4"),
 
-	SND_SOC_DAPM_MUX("PDM ch1 & ch2 Datain Select",
-			 SND_SOC_NOPM, 0, 0, pdm_12_pin_controls),
-	SND_SOC_DAPM_MUX("PDM ch3 & ch4 Datain Select",
-			 SND_SOC_NOPM, 0, 0, pdm_34_pin_controls),
-
 	SND_SOC_DAPM_ADC("CH1_PDM_EN", "PDM CH1 Capture", TAC5X1X_CH_EN, 7, 0),
 	SND_SOC_DAPM_ADC("CH2_PDM_EN", "PDM CH2 Capture", TAC5X1X_CH_EN, 6, 0),
 	SND_SOC_DAPM_ADC("CH3_PDM_EN", "PDM CH3 Capture", TAC5X1X_CH_EN, 5, 0),
@@ -1045,18 +957,15 @@ static const struct snd_soc_dapm_route tac5x1x_pdm_routes[] = {
 	{"IN2 Source Mux", "PDM", "DIN2"},
 
 	{"ASI_TX_CH1_EN", "Capture Switch",
-		"IN1 Source Mux"},
+	"IN1 Source Mux"},
 	{"ASI_TX_CH2_EN", "Capture Switch",
-		"IN2 Source Mux"},
+	"IN2 Source Mux"},
 
 	{"CH1_PDM_EN", NULL, "ASI_TX_CH1_EN"},
 	{"CH2_PDM_EN", NULL, "ASI_TX_CH2_EN"},
 
-	{"PDM ch1 & ch2 Datain Select", "GPIO1", "CH1_PDM_EN"},
-	{"PDM ch1 & ch2 Datain Select", "GPIO2", "CH1_PDM_EN"},
-	{"PDM ch1 & ch2 Datain Select", "GPI1", "CH1_PDM_EN"},
-
-	{"ADC Power", NULL, "PDM ch1 & ch2 Datain Select"},
+	{"ADC Power", NULL, "CH1_PDM_EN"},
+	{"ADC Power", NULL, "CH3_PDM_EN"},
 
 	/* PDM channel3 & Channel4 */
 	{"ASI_TX_CH3_EN", "Capture Switch", "DIN3"},
@@ -1065,32 +974,12 @@ static const struct snd_soc_dapm_route tac5x1x_pdm_routes[] = {
 	{"CH3_PDM_EN", NULL, "ASI_TX_CH3_EN"},
 	{"CH4_PDM_EN", NULL, "ASI_TX_CH4_EN"},
 
-	{"PDM ch3 & ch4 Datain Select", "GPIO1", "CH3_PDM_EN"},
-	{"PDM ch3 & ch4 Datain Select", "GPIO2", "CH3_PDM_EN"},
-	{"PDM ch3 & ch4 Datain Select", "GPI1", "CH3_PDM_EN"},
-
-	{"ADC Power", NULL, "PDM ch3 & ch4 Datain Select"},
 	{"AIF OUT", NULL, "ADC Power"},
 };
 
 static const struct snd_soc_dapm_route tac_common_routes[] = {
 	{"ADC Power", NULL, "Mic Bias"},
 	{"AIF OUT", NULL, "ADC Power"},
-};
-
-static const struct reg_default tac5x1x_reg_defaults[] = {
-	{TAC5X1X_PGSEL, 0x00},
-	{TAC5X1X_INT, 0x11},
-	{TAC5X1X_ADCCH1C0, 0x04},
-	{TAC5X1X_ADCCH2C0, 0x04},
-	{TAC5X1X_OUT1CFG0, 0x20},
-	{TAC5X1X_OUT2CFG0, 0x20},
-	{TAC5X1X_CH_EN, 0x00},
-	{TAC5X1X_PASITXCH1, 0x00},
-	{TAC5X1X_PASITXCH2, 0x01},
-	{TAC5X1X_PASIRXCH1, 0x00},
-	{TAC5X1X_PASIRXCH2, 0x01},
-	{},
 };
 
 static s32 tac5x1x_pwr_ctrl(struct snd_soc_component *component,
@@ -1150,8 +1039,6 @@ static s32 tac5x1x_set_dai_fmt(struct snd_soc_dai *codec_dai, u32 fmt)
 	s32 iface_reg_3 = 0;
 
 	int right_slot = 1;
-
-	dev_info(component->dev, "[tac5x1x] %s(), fmt=%d\n", __func__, fmt);
 
 	switch (fmt & SND_SOC_DAIFMT_CLOCK_PROVIDER_MASK) {
 	case SND_SOC_DAIFMT_CBP_CFP:
@@ -1361,6 +1248,7 @@ static void tac5x1x_setup_gpios(struct snd_soc_component *component)
 		snd_soc_component_get_drvdata(component);
 	s32 *gpio_drive = tac5x1x->gpio_setup->gpio_drive;
 	s32 *gpio_func = tac5x1x->gpio_setup->gpio_func;
+	s32 *pdm_input_pins = tac5x1x->gpio_setup->pdm_input_pins;
 
 	/* setup GPIO functions */
 	/* GPIO1 */
@@ -1371,10 +1259,6 @@ static void tac5x1x_setup_gpios(struct snd_soc_component *component)
 		snd_soc_component_update_bits(component, TAC5X1X_GPIO1,
 					      TAC5X1X_GPIOX_DRV_MASK,
 					      gpio_drive[0]);
-
-		if (gpio_func[0] == TAC5X1X_GPIO_GPI)
-			snd_soc_add_component_controls(component, GPIO1_I,
-						       ARRAY_SIZE(GPIO1_I));
 	}
 	/* GPIO2 */
 	if (gpio_func[1] <= TAC5X1X_GPIO_DAISY_OUT) {
@@ -1385,9 +1269,6 @@ static void tac5x1x_setup_gpios(struct snd_soc_component *component)
 					      TAC5X1X_GPIOX_DRV_MASK,
 					      gpio_drive[1]);
 
-		if (gpio_func[1] == TAC5X1X_GPIO_GPI)
-			snd_soc_add_component_controls(component, GPIO2_I,
-						       ARRAY_SIZE(GPIO2_I));
 	}
 	/* GPO1 */
 	if (gpio_func[2] <= TAC5X1X_GPIO_DAISY_OUT) {
@@ -1400,37 +1281,58 @@ static void tac5x1x_setup_gpios(struct snd_soc_component *component)
 	}
 
 	/* GPI1 */
-	if (tac5x1x->gpio_setup->gpi1_func) {
+	if (tac5x1x->gpio_setup->gpi1_func)
 		snd_soc_component_update_bits(component, TAC5X1X_GPI1,
 					      TAC5X1X_GPI1_CFG_MASK,
 					      TAC5X1X_GPI1_CFG_MASK);
-		snd_soc_add_component_controls(component, tac5x1x_GPI1,
-					       ARRAY_SIZE(tac5x1x_GPI1));
-	}
 	/*GPA GPIO*/
 	if (tac5x1x->gpio_setup->gpa_gpio)
 		snd_soc_component_update_bits(component, TAC5X1X_INTF5,
 					      TAC5X1X_GPA_CFG_MASK,
 					      TAC5X1X_GPA_CFG_MASK);
+
+	/* PDM ch1 & ch2 Datain */
+	if (pdm_input_pins[0])
+		snd_soc_component_update_bits(component, TAC5X1X_INTF4, 0x0c,
+					      pdm_input_pins[0] << 2);
+	/* PDM ch3 & ch4 Datain */
+	if (pdm_input_pins[1])
+		snd_soc_component_update_bits(component, TAC5X1X_INTF4, 0x03,
+					      pdm_input_pins[1]);
 }
 
-static s32 tac5x1x_reset(struct snd_soc_component *component)
+static s32 tac5x1x_init(struct tac5x1x_priv *tac5x1x)
 {
-	s32 ret, index;
+	struct regmap *regmap = tac5x1x->regmap;
 
-	ret = snd_soc_component_write(component, TAC5X1X_RESET, 1);
+	/* ADC Channels input coupling configuration */
+	regmap_write(regmap, TAC5X1X_ADCCH1C0, 0x04);
+	regmap_write(regmap, TAC5X1X_ADCCH2C0, 0x04);
+
+	/* Disable inputs and outputs */
+	regmap_write(regmap, TAC5X1X_CH_EN, 0x00);
+	regmap_write(regmap, TAC5X1X_PASITXCH1, 0x00);
+	regmap_write(regmap, TAC5X1X_PASITXCH2, 0x01);
+	regmap_write(regmap, TAC5X1X_PASIRXCH1, 0x00);
+	regmap_write(regmap, TAC5X1X_PASIRXCH2, 0x01);
+
+	/* clear latch irrespctive of live status */
+	regmap_write(regmap, TAC5X1X_INT, 0x11);
+
+	return 0;
+}
+
+static s32 tac5x1x_reset(struct tac5x1x_priv *tac5x1x)
+{
+	s32 ret;
+
+	ret = regmap_write(tac5x1x->regmap, TAC5X1X_RESET, 1);
 	if (ret < 0)
 		return ret;
 	/* Wait >= 10 ms after entering sleep mode. */
 	usleep_range(10000, 100000);
+	regcache_mark_dirty(tac5x1x->regmap);
 
-	for (index = 0; index < ARRAY_SIZE(tac5x1x_reg_defaults); index++) {
-		ret = snd_soc_component_write(component,
-					      tac5x1x_reg_defaults[index].reg,
-					      tac5x1x_reg_defaults[index].def);
-		if (ret < 0)
-			return ret;
-	}
 	return ret;
 }
 
@@ -1676,8 +1578,16 @@ static s32 tac5x1x_add_widgets(struct snd_soc_component *component)
 		break;
 	}
 
-	if (!(tac5x1x->codec_type == TAD5212 ||
-	      tac5x1x->codec_type == TAD5112)) {
+	switch (tac5x1x->codec_type) {
+	case TAD5212:
+	case TAD5112:
+		ret =
+		 snd_soc_dapm_new_controls(dapm, tad_common_widgets,
+					   ARRAY_SIZE(tad_common_widgets));
+		if (ret)
+			return ret;
+		break;
+	default:
 		ret =
 		 snd_soc_dapm_new_controls(dapm, tac5x1x_common_widgets,
 					   ARRAY_SIZE(tac5x1x_common_widgets));
@@ -1688,13 +1598,9 @@ static s32 tac5x1x_add_widgets(struct snd_soc_component *component)
 					      ARRAY_SIZE(tac_common_routes));
 		if (ret)
 			return ret;
-	} else {
-		ret =
-		 snd_soc_dapm_new_controls(dapm, tad_common_widgets,
-					   ARRAY_SIZE(tad_common_widgets));
-		if (ret)
-			return ret;
+		break;
 	}
+
 	/* If enabled PDM GPIO*/
 	if (memchr(gpio_func, TAC5X1X_GPIO_PDMCLK,
 		   sizeof(*gpio_func) / sizeof(gpio_func[0]))) {
@@ -1747,12 +1653,6 @@ static s32 tac5x1x_component_probe(struct snd_soc_component *component)
 	if (ret < 0) {
 		dev_err(tac5x1x->dev,
 			"%s, device widget addition failed\n", __func__);
-		return ret;
-	}
-
-	ret = tac5x1x_reset(component);
-	if (ret < 0) {
-		dev_err(tac5x1x->dev, "%s, device reset failed\n", __func__);
 		return ret;
 	}
 
@@ -1947,6 +1847,11 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 					   "ti,gpios-func",
 					   tac5x1x_setup->gpio_func, 3))
 		dev_err(tac5x1x->dev, "Fail to get gpios-func value\n");
+
+	fwnode_property_read_u32_array(tac5x1x->dev->fwnode,
+				       "ti,pdm-input-pins",
+				       tac5x1x_setup->pdm_input_pins, 2);
+
 	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode,
 					   "ti,gpios-drive",
 					   tac5x1x_setup->gpio_drive, 3))
@@ -2076,8 +1981,17 @@ static s32 tac5x1x_probe(struct device *dev, struct regmap *regmap,
 	tac5x1x->dev = dev;
 	tac5x1x->codec_type = type;
 	tac5x1x->regmap = regmap;
-
 	dev_set_drvdata(dev, tac5x1x);
+
+	tac5x1x_reset(tac5x1x);
+	tac5x1x_init(tac5x1x);
+
+	ret = tac5x1x_setup_regulators(dev, tac5x1x);
+	if (ret) {
+		dev_err(dev, "Failed to setup regulators\n");
+		return ret;
+	}
+
 	if (np) {
 		ret = tac5x1x_parse_dt(tac5x1x, np);
 		if (ret) {
@@ -2086,12 +2000,6 @@ static s32 tac5x1x_probe(struct device *dev, struct regmap *regmap,
 		}
 	} else {
 		dev_err(dev, "%s: Fail to get device node\n", __func__);
-	}
-
-	ret = tac5x1x_setup_regulators(dev, tac5x1x);
-	if (ret) {
-		dev_err(dev, "Failed to setup regulators\n");
-		return ret;
 	}
 
 	/* update if vcom property is found */

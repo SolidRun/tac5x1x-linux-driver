@@ -118,6 +118,18 @@ properties:
     minItems: 3
     maxItems: 3
 
+  ti,pdm-input-pins:
+    description: |
+      Array indicating the PDM Data Input for "Ch1 & Ch2" and "Ch3 & Ch4"
+      respectively. Each number in the array indicate the following
+      - 0 # PDM input disabled
+      - 1 # PDM input GPIO1
+      - 2 # PDM input GPIO2
+      - 3 # PDM input GPI1
+    $ref: /schemas/types.yaml#/definitions/uint32-array
+    minItems: 2
+    maxItems: 2
+
   ti,gpi1-func:
     description: GPI1 Functionality
     $ref: /schemas/types.yaml#/definitions/uint32
