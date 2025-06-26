@@ -1983,7 +1983,11 @@ static s32 tac5x1x_probe(struct device *dev, struct regmap *regmap,
 	tac5x1x->regmap = regmap;
 	dev_set_drvdata(dev, tac5x1x);
 
-	tac5x1x_reset(tac5x1x);
+	ret = tac5x1x_reset(tac5x1x);
+	if (ret) {
+		dev_err(dev, "Failed to reset device\n");
+		return ret;
+	}
 	tac5x1x_init(tac5x1x);
 
 	ret = tac5x1x_setup_regulators(dev, tac5x1x);
@@ -2000,6 +2004,7 @@ static s32 tac5x1x_probe(struct device *dev, struct regmap *regmap,
 		}
 	} else {
 		dev_err(dev, "%s: Fail to get device node\n", __func__);
+		goto err_disable_regulators;
 	}
 
 	/* update if vcom property is found */
