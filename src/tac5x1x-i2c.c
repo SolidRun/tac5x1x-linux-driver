@@ -1837,16 +1837,16 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 
 	if (fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,gpi1-func",
 				     &tac5x1x_setup->gpi1_func))
-		dev_err(tac5x1x->dev, "Fail to get gpi1-func value\n");
+		dev_dbg(tac5x1x->dev, "Fail to get gpi1-func value\n");
 
 	if (fwnode_property_read_u32(tac5x1x->dev->fwnode, "ti,gpa-gpio",
 				     &tac5x1x_setup->gpa_gpio))
-		dev_err(tac5x1x->dev, "Fail to get gpa-gpio value\n");
+		dev_dbg(tac5x1x->dev, "Fail to get gpa-gpio value\n");
 
 	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode,
 					   "ti,gpios-func",
 					   tac5x1x_setup->gpio_func, 3))
-		dev_err(tac5x1x->dev, "Fail to get gpios-func value\n");
+		dev_dbg(tac5x1x->dev, "Fail to get gpios-func value\n");
 
 	fwnode_property_read_u32_array(tac5x1x->dev->fwnode,
 				       "ti,pdm-input-pins",
@@ -1855,14 +1855,14 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode,
 					   "ti,gpios-drive",
 					   tac5x1x_setup->gpio_drive, 3))
-		dev_err(tac5x1x->dev, "Fail to get gpios-drive value\n");
+		dev_dbg(tac5x1x->dev, "Fail to get gpios-drive value\n");
 
 	tac5x1x->gpa_threshold[0] = TAC5X1X_GPA_LOW_THRESHOLD;
 	tac5x1x->gpa_threshold[1] = TAC5X1X_GPA_HIGH_THRESHOLD;
 	if (fwnode_property_read_u32_array(tac5x1x->dev->fwnode,
 					   "ti,gpa-threshold",
 					   tac5x1x->gpa_threshold, 2))
-		dev_err(tac5x1x->dev, "Fail to get ti,gpa-threshold value\n");
+		dev_dbg(tac5x1x->dev, "Fail to get ti,gpa-threshold value\n");
 
 	tac5x1x->gpio_setup = tac5x1x_setup;
 	tac5x1x->adc_impedance[0] = -1;
@@ -1878,7 +1878,7 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 		if (fwnode_property_read_u32(tac5x1x->dev->fwnode,
 					     "ti,adc2-impedance",
 					     &tac5x1x->adc_impedance[1]))
-			dev_warn(tac5x1x->dev,
+			dev_dbg(tac5x1x->dev,
 				 "Fail to get ti,adc2-impedance value\n");
 		fallthrough;
 	case TAC5211:
@@ -1886,7 +1886,7 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 		if (fwnode_property_read_u32(tac5x1x->dev->fwnode,
 					     "ti,adc1-impedance",
 					     &tac5x1x->adc_impedance[0]))
-			dev_warn(tac5x1x->dev,
+			dev_dbg(tac5x1x->dev,
 				 "Fail to get ti,adc1-impedance value\n");
 
 		fallthrough;
@@ -1903,25 +1903,25 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 		if (fwnode_property_read_u32(tac5x1x->dev->fwnode,
 					     "ti,in-ch-en",
 					     &input_config.in_ch_en))
-			dev_err(tac5x1x->dev,
+			dev_dbg(tac5x1x->dev,
 				"Fail to get ti,in-ch-en value\n");
 		tac5x1x->input_diag_config.out_ch_en = 0;
 		if (fwnode_property_read_u32(tac5x1x->dev->fwnode,
 					     "ti,out-ch-en",
 					     &input_config.in_ch_en))
-			dev_err(tac5x1x->dev,
+			dev_dbg(tac5x1x->dev,
 				"Fail to get ti,out-ch-en value\n");
 		tac5x1x->input_diag_config.incl_se_inm = 0;
 		if (fwnode_property_read_u32(tac5x1x->dev->fwnode,
 					     "ti,incl-se-inm",
 					     &input_config.incl_se_inm))
-			dev_err(tac5x1x->dev,
+			dev_dbg(tac5x1x->dev,
 				"Fail to get ti,incl-se-inm value\n");
 		tac5x1x->input_diag_config.incl_ac_coup = 0;
 		if (fwnode_property_read_u32(tac5x1x->dev->fwnode,
 					     "ti,incl-ac-coup",
 					     &input_config.incl_ac_coup))
-			dev_err(tac5x1x->dev,
+			dev_dbg(tac5x1x->dev,
 				"Fail to get ti,incl-ac-coup value\n");
 		tac5x1x->input_diag_config = input_config;
 
@@ -1931,7 +1931,7 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 						   "ti,micbias-threshold",
 						   tac5x1x->micbias_threshold,
 						   2))
-			dev_err(tac5x1x->dev,
+			dev_dbg(tac5x1x->dev,
 				"Fail to get ti,micbias-threshold value\n");
 		break;
 	}
