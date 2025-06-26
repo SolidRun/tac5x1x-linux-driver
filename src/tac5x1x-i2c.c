@@ -1996,7 +1996,7 @@ static s32 tac5x1x_probe(struct device *dev, struct regmap *regmap,
 		ret = tac5x1x_parse_dt(tac5x1x, np);
 		if (ret) {
 			dev_err(dev, "Failed to parse DT node\n");
-			return ret;
+			goto err_disable_regulators;
 		}
 	} else {
 		dev_err(dev, "%s: Fail to get device node\n", __func__);
