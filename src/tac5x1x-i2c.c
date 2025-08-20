@@ -1242,6 +1242,18 @@ static struct snd_soc_dai_driver tad5x1x_dai = {
 	.symmetric_rate = 1,
 };
 
+static s32 find_first_s32_in_s32arr(const s32 *arr, s32 val, size_t size)
+{
+	int i;
+	for (i = 0; i < size; i++) {
+		if (arr[i] == val) {
+			return i;
+		}
+	}
+
+	return -1;
+}
+
 static void tac5x1x_setup_gpios(struct snd_soc_component *component)
 {
 	struct tac5x1x_priv *tac5x1x =
@@ -1417,9 +1429,10 @@ static s32 tac5x1x_add_controls(struct snd_soc_component *component)
 		break;
 	}
 
+	ret = find_first_s32_in_s32arr(gpio_func, TAC5X1X_GPIO_PDMCLK,
+					ARRAY_SIZE(tac5x1x->gpio_setup->gpio_func));
 	/* If enabled PDM GPIO*/
-	if (memchr(gpio_func, TAC5X1X_GPIO_PDMCLK,
-		   sizeof(*gpio_func) / sizeof(gpio_func[0]))) {
+	if (ret >= 0) {
 		ret = snd_soc_add_component_controls(component, tac5x1x_pdm_controls,
 						     ARRAY_SIZE(tac5x1x_pdm_controls));
 		if (ret)
@@ -1601,9 +1614,10 @@ static s32 tac5x1x_add_widgets(struct snd_soc_component *component)
 		break;
 	}
 
+	ret = find_first_s32_in_s32arr(gpio_func, TAC5X1X_GPIO_PDMCLK,
+					ARRAY_SIZE(tac5x1x->gpio_setup->gpio_func));
 	/* If enabled PDM GPIO*/
-	if (memchr(gpio_func, TAC5X1X_GPIO_PDMCLK,
-		   sizeof(*gpio_func) / sizeof(gpio_func[0]))) {
+	if (ret >= 0) {
 		ret =
 		 snd_soc_dapm_new_controls(dapm, tac5x1x_pdm_widgets,
 					   ARRAY_SIZE(tac5x1x_pdm_widgets));
@@ -1879,7 +1893,7 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 					     "ti,adc2-impedance",
 					     &tac5x1x->adc_impedance[1]))
 			dev_dbg(tac5x1x->dev,
-				 "Fail to get ti,adc2-impedance value\n");
+				"Fail to get ti,adc2-impedance value\n");
 		fallthrough;
 	case TAC5211:
 	case TAC5111:
@@ -1887,7 +1901,7 @@ static s32 tac5x1x_parse_dt(struct tac5x1x_priv *tac5x1x,
 					     "ti,adc1-impedance",
 					     &tac5x1x->adc_impedance[0]))
 			dev_dbg(tac5x1x->dev,
-				 "Fail to get ti,adc1-impedance value\n");
+				"Fail to get ti,adc1-impedance value\n");
 
 		fallthrough;
 	case TAC5112:
@@ -2066,7 +2080,7 @@ static s32 tac5x1x_remove(struct device *dev)
 	return 0;
 }
 
-const struct of_device_id tac5x1x_of_match[] = {
+static const struct of_device_id tac5x1x_of_match[] = {
 	{ .compatible = "ti,taa5212", .data = (void *)TAA5212 },
 	{ .compatible = "ti,taa5412", .data = (void *)TAA5412 },
 	{ .compatible = "ti,tac5111", .data = (void *)TAC5111 },
