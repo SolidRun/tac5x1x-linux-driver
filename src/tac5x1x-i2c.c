@@ -21,6 +21,7 @@
 #include <sound/tlv.h>
 #include <linux/i2c.h>
 #include <linux/bitops.h>
+#include <linux/workqueue.h>
 
 #include "tac5x1x.h"
 
@@ -62,9 +63,12 @@ struct tac5x1x_priv {
 	s32 gpa_threshold[2];
 	s32 adc_impedance[2];
 	s32 out2x_vcom_cfg;
+	u32 ch_enabled;
+	struct mutex ch_lock;
 	struct tac5x1x_setup_gpio *gpio_setup;
 	struct tac5x1x_irqinfo irqinfo;
 	struct tac5x1x_input_diag_config input_diag_config;
+	struct delayed_work powerup_work;
 };
 
 static int tac5x1x_num_regulators = 2;
@@ -178,29 +182,29 @@ static const struct mask_to_txt int_latch_0[] = {
 	})
 
 static const struct interrupt_info intr_info_list[] = {
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_CHX_LTCH, int_chx_latch,
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_CHX_LTCH, int_chx_latch,
 			     ARRAY_SIZE(int_chx_latch)),
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_IN_CH1_LTCH, in_ch1_latch,
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_IN_CH1_LTCH, in_ch1_latch,
 			     ARRAY_SIZE(in_ch1_latch)),
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_IN_CH2_LTCH, in_ch2_latch,
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_IN_CH2_LTCH, in_ch2_latch,
 			     ARRAY_SIZE(in_ch2_latch)),
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_OUT_CH1_LTCH, out_ch1_latch,
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_OUT_CH1_LTCH, out_ch1_latch,
 			     ARRAY_SIZE(out_ch1_latch)),
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_OUT_CH2_LTCH, out_ch2_latch,
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_OUT_CH2_LTCH, out_ch2_latch,
 			     ARRAY_SIZE(out_ch2_latch)),
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_INT_LTCH1, int_latch1,
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_INT_LTCH1, int_latch1,
 			     ARRAY_SIZE(int_latch1)),
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_INT_LTCH2, int_latch2,
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_INT_LTCH2, int_latch2,
 			     ARRAY_SIZE(int_latch2)),
 	/* This should be the last entry */
-	LTCH_TO_MASK_STR_MAP(TAC5X1X_REG_INT_LTCH0, int_latch_0,
+	LTCH_TO_MASK_STR_MAP(TAC5X1X_INT_LTCH0, int_latch_0,
 			     ARRAY_SIZE(int_latch_0)),
 };
 
 static const struct regmap_range_cfg tac5x1x_ranges[] = {
 	{
 		.range_min = 0,
-		.range_max = 12 * 128,
+		.range_max = 0xfe * 128,
 		.selector_reg = TAC_PAGE_SELECT,
 		.selector_mask = GENMASK(7, 0),
 		.selector_shift = 0,
@@ -215,7 +219,8 @@ static bool tac5x1x_volatile_regs(struct device *dev, unsigned int reg)
 
 	switch (reg) {
 	case TAC5X1X_RESET:
-	case TAC5X1X_REG_INT_LTCH0 ... TAC5X1X_REG_INT_LTCH2:
+	case TAC5X1X_INT_LTCH0 ... TAC5X1X_INT_LTCH2:
+	case TAC5X1X_TP_START ... TAC5X1X_TP_END:
 		is_volatile = true;
 		break;
 
@@ -227,15 +232,221 @@ static bool tac5x1x_volatile_regs(struct device *dev, unsigned int reg)
 	return is_volatile;
 }
 
+static bool tac5x1x_precious_regs(struct device *dev, unsigned int reg)
+{
+	bool is_precious;
+
+	switch (reg) {
+	/* self clearing register latches */
+	case TAC5X1X_INT_LTCH0 ... TAC5X1X_INT_LTCH2:
+		is_precious = true;
+		break;
+	default:
+		is_precious = false;
+		break;
+	}
+
+	return is_precious;
+}
+
 static const struct regmap_config tac5x1x_regmap = {
-	.max_register = 12 * 128,
+	.max_register = 0xfe * 128,
 	.reg_bits = 8,
 	.val_bits = 8,
 	.cache_type = REGCACHE_MAPLE,
 	.ranges = tac5x1x_ranges,
 	.volatile_reg = tac5x1x_volatile_regs,
+	.precious_reg = tac5x1x_precious_regs,
 	.num_ranges = ARRAY_SIZE(tac5x1x_ranges),
 };
+
+
+#define IS_DAC_CH(ch)	((ch) & 0x0f)
+#define IS_ADC_CH(ch)	((ch) & 0xf0)
+
+#define print_regs() \
+	do { \
+		int val1, ret1, val2, ret2; \
+		ret1 = regmap_read(tac5x1x->regmap, TAC5X1X_PWR_CFG, &val1); \
+		ret2 = regmap_read(tac5x1x->regmap, TAC5X1X_CH_EN, &val2); \
+		dev_info(tac5x1x->dev, "%s v1=%x, v2=%x, errs=%d, %d", \
+			 __func__, val1, val2, ret1, ret2); \
+	} while (0);
+
+static void post_powerup_work(struct work_struct *work)
+{
+	u8 mask;
+	u8 pwr_cfg;
+	struct tac5x1x_priv *tac5x1x =
+		container_of(work, struct tac5x1x_priv, powerup_work.work);
+	struct snd_soc_component *component = tac5x1x->component;
+
+	msleep(100);
+
+	mutex_lock(&tac5x1x->ch_lock);
+	mask = pwr_cfg = TAC5X1X_PWR_CFG_ADC_PDZ |
+		TAC5X1X_PWR_CFG_MICBIAS | TAC5X1X_PWR_CFG_DAC_PDZ;
+	if (IS_DAC_CH(tac5x1x->ch_enabled) == 0)
+		pwr_cfg &= ~TAC5X1X_PWR_CFG_DAC_PDZ;
+
+	if (IS_ADC_CH(tac5x1x->ch_enabled) == 0) {
+		pwr_cfg &= ~TAC5X1X_PWR_CFG_ADC_PDZ;
+		pwr_cfg &= ~TAC5X1X_PWR_CFG_MICBIAS;
+	}
+
+	snd_soc_component_write(component, TAC5X1X_CH_EN, tac5x1x->ch_enabled);
+	snd_soc_component_update_bits(component, TAC5X1X_PWR_CFG, mask, pwr_cfg);
+	print_regs();
+	mutex_unlock(&tac5x1x->ch_lock);
+}
+
+static int tac5x1x_enable_channel_unlocked(struct snd_soc_component *comp,
+					 bool is_adc, s32 right)
+{
+	s32 ret;
+	u8 mask_dev;
+	u8 mask;
+	struct tac5x1x_priv *tac5x1x;
+
+	tac5x1x = snd_soc_component_get_drvdata(comp);
+	if (right) {
+		mask_dev = TAC5X1X_CH_EN_ADC_CH2 | TAC5X1X_CH_EN_DAC_CH2;
+		mask = is_adc ? TAC5X1X_CH_EN_ADC_CH2 : TAC5X1X_CH_EN_DAC_CH2;
+	} else {
+		mask_dev = TAC5X1X_CH_EN_ADC_CH1 | TAC5X1X_CH_EN_DAC_CH1;
+		mask = is_adc ? TAC5X1X_CH_EN_ADC_CH1 : TAC5X1X_CH_EN_DAC_CH1;
+	}
+	tac5x1x->ch_enabled |= mask;
+	ret = snd_soc_component_update_bits(comp, TAC5X1X_CH_EN,
+					    mask_dev, mask_dev);
+
+	return ret;
+}
+
+static int tac5x1x_disable_channel_unlocked(struct snd_soc_component *comp,
+					    bool is_adc, s32 right)
+{
+	u8 mask;
+	s32 ret;
+	struct tac5x1x_priv *tac5x1x;
+
+	tac5x1x = snd_soc_component_get_drvdata(comp);
+	mask = is_adc ?
+		(right ? TAC5X1X_CH_EN_ADC_CH2 : TAC5X1X_CH_EN_ADC_CH1) :
+		(right ? TAC5X1X_CH_EN_DAC_CH2 : TAC5X1X_CH_EN_DAC_CH1);
+	tac5x1x->ch_enabled &= ~mask;
+	ret = snd_soc_component_update_bits(comp, TAC5X1X_CH_EN, mask, 0);
+
+	return ret;
+}
+
+/*
+ * When ADC and DAC are enabled with time delay between them
+ * the one which is started latter doesn't work because of HW bug.
+ * So DAC and ADC events with dealyed work is added to follow a
+ * particular powerup sequence.
+*/
+static int tac5x1x_dac_event(struct snd_soc_dapm_widget *w,
+			     struct snd_kcontrol *kcontrol, int event)
+{
+	u8 pwr_cfg;
+	int right = w->shift;
+	int ret = 0;
+	struct snd_soc_component *component =
+		snd_soc_dapm_to_component(w->dapm);
+	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
+
+	mutex_lock(&tac5x1x->ch_lock);
+
+	switch (event) {
+	case SND_SOC_DAPM_POST_PMU:
+		ret = tac5x1x_enable_channel_unlocked(component, false, right);
+		if (ret < 0) {
+			dev_err(component->dev,
+				"Failed to update enable DAC channels\n");
+			break;
+		}
+
+		pwr_cfg = TAC5X1X_PWR_CFG_DAC_PDZ |
+			TAC5X1X_PWR_CFG_ADC_PDZ |
+			TAC5X1X_PWR_CFG_MICBIAS;
+		ret = snd_soc_component_write(component,
+						TAC5X1X_PWR_CFG,
+						pwr_cfg);
+		if (ret) {
+			dev_err(component->dev,
+				"Failed to power up DAC\n");
+			tac5x1x_disable_channel_unlocked(component,
+							false, right);
+			break;
+		}
+		print_regs();
+		schedule_delayed_work(&tac5x1x->powerup_work,
+				      msecs_to_jiffies(0));
+		break;
+
+	case SND_SOC_DAPM_PRE_PMD:
+		tac5x1x_disable_channel_unlocked(component, false, right);
+		if (IS_DAC_CH(tac5x1x->ch_enabled) == 0)
+			snd_soc_component_update_bits(component, TAC5X1X_PWR_CFG,
+						      TAC5X1X_PWR_CFG_DAC_PDZ, 0);
+		print_regs();
+		break;
+	}
+	mutex_unlock(&tac5x1x->ch_lock);
+
+	return ret;
+}
+
+static int tac5x1x_adc_event(struct snd_soc_dapm_widget *w,
+			     struct snd_kcontrol *kcontrol, int event)
+{
+	u8 pwr_cfg;
+	u32 right = w->shift;
+	s32 ret = 0;
+	struct snd_soc_component *c = snd_soc_dapm_to_component(w->dapm);
+	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(c);
+
+	mutex_lock(&tac5x1x->ch_lock);
+	switch (event) {
+	case SND_SOC_DAPM_POST_PMU:
+		ret = tac5x1x_enable_channel_unlocked(c, true, right);
+		if (ret < 0) {
+			dev_err(c->dev,
+				"Failed to update enable ADC channels\n");
+			break;
+		}
+
+		pwr_cfg = TAC5X1X_PWR_CFG_ADC_PDZ |
+			TAC5X1X_PWR_CFG_MICBIAS | 
+			TAC5X1X_PWR_CFG_DAC_PDZ;
+		ret = snd_soc_component_write(c, TAC5X1X_PWR_CFG,
+						pwr_cfg);
+		if (ret) {
+			dev_err(c->dev,
+				"Failed to power up ADC\n");
+			tac5x1x_disable_channel_unlocked(c, true, right);
+		}
+
+		print_regs();
+		schedule_delayed_work(&tac5x1x->powerup_work,
+				      msecs_to_jiffies(0));
+		break;
+
+	case SND_SOC_DAPM_PRE_PMD:
+		tac5x1x_disable_channel_unlocked(c, true, right);
+		if (IS_ADC_CH(tac5x1x->ch_enabled) == 0)
+			snd_soc_component_update_bits(c, TAC5X1X_PWR_CFG,
+						      TAC5X1X_PWR_CFG_ADC_PDZ |
+						      TAC5X1X_PWR_CFG_MICBIAS,
+						      0);
+		print_regs()
+		break;
+	}
+	mutex_unlock(&tac5x1x->ch_lock);
+
+	return ret;
+}
 
 static void process_one_interrupt(struct tac5x1x_priv *tac5x1x, s32 index,
 				  s32 value)
@@ -647,10 +858,10 @@ static const struct snd_kcontrol_new taa5x1x_controls[] = {
 	SOC_ENUM("ASI_TX_CH6_CFG", tx_ch6_asi_cfg_enum),
 	SOC_ENUM("ASI_TX_CH7_CFG", tx_ch7_asi_cfg_enum),
 	SOC_ENUM("ASI_TX_CH8_CFG", tx_ch8_asi_cfg_enum),
-	SOC_SINGLE("IN_CH1_EN Capture Switch", TAC5X1X_CH_EN, 7, 1, 0),
-	SOC_SINGLE("IN_CH2_EN Capture Switch", TAC5X1X_CH_EN, 6, 1, 0),
-	SOC_SINGLE("IN_CH3_EN Capture Switch", TAC5X1X_CH_EN, 5, 1, 0),
-	SOC_SINGLE("IN_CH4_EN Capture Switch", TAC5X1X_CH_EN, 4, 1, 0),
+	//SOC_SINGLE("IN_CH1_EN Capture Switch", TAC5X1X_CH_EN, 7, 1, 0),
+	//SOC_SINGLE("IN_CH2_EN Capture Switch", TAC5X1X_CH_EN, 6, 1, 0),
+	//SOC_SINGLE("IN_CH3_EN Capture Switch", TAC5X1X_CH_EN, 5, 1, 0),
+	//SOC_SINGLE("IN_CH4_EN Capture Switch", TAC5X1X_CH_EN, 4, 1, 0),
 };
 
 static const struct snd_kcontrol_new tad5x1x_controls[] = {
@@ -680,10 +891,10 @@ static const struct snd_kcontrol_new tad5x1x_controls[] = {
 	SOC_ENUM("ASI_RX_CH6_EN Playback", rx_ch6_asi_cfg_enum),
 	SOC_ENUM("ASI_RX_CH7_EN Playback", rx_ch7_asi_cfg_enum),
 	SOC_ENUM("ASI_RX_CH8_EN Playback", rx_ch8_asi_cfg_enum),
-	SOC_SINGLE("OUT_CH1_EN Playback Switch", TAC5X1X_CH_EN, 3, 1, 0),
-	SOC_SINGLE("OUT_CH2_EN Playback Switch", TAC5X1X_CH_EN, 2, 1, 0),
-	SOC_SINGLE("OUT_CH3_EN Playback Switch", TAC5X1X_CH_EN, 1, 1, 0),
-	SOC_SINGLE("OUT_CH4_EN Playback Switch", TAC5X1X_CH_EN, 0, 1, 0),
+	//SOC_SINGLE("OUT_CH1_EN Playback Switch", TAC5X1X_CH_EN, 3, 1, 0),
+	//SOC_SINGLE("OUT_CH2_EN Playback Switch", TAC5X1X_CH_EN, 2, 1, 0),
+	//SOC_SINGLE("OUT_CH3_EN Playback Switch", TAC5X1X_CH_EN, 1, 1, 0),
+	//SOC_SINGLE("OUT_CH4_EN Playback Switch", TAC5X1X_CH_EN, 0, 1, 0),
 };
 
 static const struct snd_kcontrol_new tac5x11_controls[] = {
@@ -769,10 +980,11 @@ static const struct snd_soc_dapm_widget taa5x1x_dapm_widgets[] = {
 			 tac5x1x_dapm_adc1_fscale_control),
 	SND_SOC_DAPM_MUX("ADC1 Config", SND_SOC_NOPM, 0, 0,
 			 tac5x1x_dapm_adc1_config_control),
-	SND_SOC_DAPM_ADC("CH1_ADC_EN", "CH1 Capture", TAC5X1X_CH_EN, 7, 0),
+	SND_SOC_DAPM_ADC_E("CH1_ADC_EN", "CH1 Capture", SND_SOC_NOPM, 0, 0,
+		tac5x1x_adc_event, SND_SOC_DAPM_POST_PMU | SND_SOC_DAPM_PRE_PMD),
 	SND_SOC_DAPM_SWITCH("ASI_TX_CH1_EN", SND_SOC_NOPM, 0, 0,
 			    &tx_ch1_asi_switch),
-	SND_SOC_DAPM_MICBIAS("Mic Bias", TAC5X1X_PWR_CFG, 5, 0),
+	SND_SOC_DAPM_MICBIAS("Mic Bias", SND_SOC_NOPM, 0, 0),
 	SND_SOC_DAPM_SWITCH("ASI_TX_CH2_EN", SND_SOC_NOPM, 0, 0,
 			    &tx_ch2_asi_switch),
 };
@@ -795,9 +1007,8 @@ static const struct snd_soc_dapm_widget tad5x1x_dapm_widgets[] = {
 			 tac5x1x_dapm_out1_config_control),
 	SND_SOC_DAPM_MUX("OUT1x Driver", SND_SOC_NOPM, 0, 0,
 			 tac5x1x_dapm_out1_driver_control),
-	SND_SOC_DAPM_DAC("Left DAC Enable", "Left Playback", TAC5X1X_CH_EN, 3,
-			 0),
-	SND_SOC_DAPM_PGA("Left DAC Power", TAC5X1X_PWR_CFG, 6, 0, NULL, 0),
+	SND_SOC_DAPM_DAC_E("Left DAC Enable", "Left Playback", SND_SOC_NOPM, 0, 0,
+		tac5x1x_dac_event, SND_SOC_DAPM_POST_PMU | SND_SOC_DAPM_PRE_PMD),
 	SND_SOC_DAPM_SWITCH("ASI_RX_CH1_EN", SND_SOC_NOPM, 0, 0,
 			    &rx_ch1_asi_switch),
 };
@@ -809,7 +1020,8 @@ static const struct snd_soc_dapm_widget taa5x12_dapm_widgets[] = {
 			 tac5x1x_dapm_adc2_fscale_control),
 	SND_SOC_DAPM_MUX("ADC2 Config", SND_SOC_NOPM, 0, 0,
 			 tac5x1x_dapm_adc2_config_control),
-	SND_SOC_DAPM_ADC("CH2_ADC_EN", "CH2 Capture", TAC5X1X_CH_EN, 6, 0),
+	SND_SOC_DAPM_ADC_E("CH2_ADC_EN", "CH2 Capture", SND_SOC_NOPM, 1, 0,
+		tac5x1x_adc_event, SND_SOC_DAPM_POST_PMU | SND_SOC_DAPM_PRE_PMD),
 
 };
 
@@ -824,9 +1036,9 @@ static const struct snd_soc_dapm_widget tad5x12_dapm_widgets[] = {
 			 tac5x1x_dapm_out2_config_control),
 	SND_SOC_DAPM_MUX("OUT2x Driver", SND_SOC_NOPM, 0, 0,
 			 tac5x1x_dapm_out2_driver_control),
-	SND_SOC_DAPM_DAC("Right DAC Enable",
-			 "Right Playback", TAC5X1X_CH_EN, 2, 0),
-	SND_SOC_DAPM_PGA("Right DAC Power", TAC5X1X_PWR_CFG, 6, 0, NULL, 0),
+	SND_SOC_DAPM_DAC_E("Right DAC Enable", "Right Playback", SND_SOC_NOPM, 1, 0,
+			   tac5x1x_dac_event, SND_SOC_DAPM_POST_PMU | SND_SOC_DAPM_PRE_PMD),
+
 	SND_SOC_DAPM_SWITCH("ASI_RX_CH2_EN", SND_SOC_NOPM, 0, 0,
 			    &rx_ch2_asi_switch),
 };
@@ -854,7 +1066,6 @@ static const struct snd_soc_dapm_widget tac5x1x_common_widgets[] = {
 			 tac5x1x_dapm_in1_source_control),
 	SND_SOC_DAPM_MUX("IN2 Source Mux", SND_SOC_NOPM, 0, 0,
 			 tac5x1x_dapm_in2_source_control),
-	SND_SOC_DAPM_PGA("ADC Power", TAC5X1X_PWR_CFG, 7, 0, NULL, 0),
 	SND_SOC_DAPM_AIF_OUT("AIF OUT", "ASI Capture", 0, SND_SOC_NOPM, 0, 0),
 };
 
@@ -863,7 +1074,6 @@ static const struct snd_soc_dapm_widget tad_common_widgets[] = {
 			 tad5x1x_dapm_in1_source_control),
 	SND_SOC_DAPM_MUX("IN2 Source Mux", SND_SOC_NOPM, 0, 0,
 			 tad5x1x_dapm_in2_source_control),
-	SND_SOC_DAPM_PGA("ADC Power", TAC5X1X_PWR_CFG, 7, 0, NULL, 0),
 	SND_SOC_DAPM_AIF_OUT("AIF OUT", "ASI Capture", 0, SND_SOC_NOPM, 0, 0),
 };
 
@@ -909,9 +1119,7 @@ static const struct snd_soc_dapm_route tad5x1x_dapm_routes[] = {
 	{"OUT1x Driver", "Headphone", "OUT1x Config"},
 
 	{"Left DAC Enable", NULL, "OUT1x Driver"},
-	{"Left DAC Power", NULL, "Left DAC Enable"},
-
-	{"OUT1", NULL, "Left DAC Power"},
+	{"OUT1", NULL, "Left DAC Enable"},
 };
 
 static const struct snd_soc_dapm_route taa5x12_dapm_routes[] = {
@@ -947,8 +1155,7 @@ static const struct snd_soc_dapm_route tad5x12_dapm_routes[] = {
 	{"OUT2x Driver", "Line-out", "OUT2x Config"},
 	{"OUT2x Driver", "Headphone", "OUT2x Config"},
 	{"Right DAC Enable", NULL, "OUT2x Driver"},
-	{"Right DAC Power", NULL, "Right DAC Enable"},
-	{"OUT2", NULL, "Right DAC Power"},
+	{"OUT2", NULL, "Right DAC Enable"},
 };
 
 static const struct snd_soc_dapm_route tac5x1x_pdm_routes[] = {
@@ -964,8 +1171,8 @@ static const struct snd_soc_dapm_route tac5x1x_pdm_routes[] = {
 	{"CH1_PDM_EN", NULL, "ASI_TX_CH1_EN"},
 	{"CH2_PDM_EN", NULL, "ASI_TX_CH2_EN"},
 
-	{"ADC Power", NULL, "CH1_PDM_EN"},
-	{"ADC Power", NULL, "CH3_PDM_EN"},
+	{"AIF OUT", NULL, "CH1_PDM_EN"},
+	{"AIF OUT", NULL, "CH3_PDM_EN"},
 
 	/* PDM channel3 & Channel4 */
 	{"ASI_TX_CH3_EN", "Capture Switch", "DIN3"},
@@ -973,13 +1180,10 @@ static const struct snd_soc_dapm_route tac5x1x_pdm_routes[] = {
 
 	{"CH3_PDM_EN", NULL, "ASI_TX_CH3_EN"},
 	{"CH4_PDM_EN", NULL, "ASI_TX_CH4_EN"},
-
-	{"AIF OUT", NULL, "ADC Power"},
 };
 
 static const struct snd_soc_dapm_route tac_common_routes[] = {
-	{"ADC Power", NULL, "Mic Bias"},
-	{"AIF OUT", NULL, "ADC Power"},
+	{"AIF OUT", NULL, "Mic Bias"},
 };
 
 static s32 tac5x1x_pwr_ctrl(struct snd_soc_component *component,
@@ -1313,25 +1517,29 @@ static void tac5x1x_setup_gpios(struct snd_soc_component *component)
 					      pdm_input_pins[1]);
 }
 
+static const struct reg_sequence tac5x1x_init_reg_seq[] = {
+	/* ADC Channels input coupling configuration */
+	REG_SEQ0(TAC5X1X_ADCCH1C0, 0x04),
+	REG_SEQ0(TAC5X1X_ADCCH2C0, 0x04),
+	/* Disable inputs and outputs */
+	REG_SEQ0(TAC5X1X_CH_EN, 0x00),
+	REG_SEQ0(TAC5X1X_PASITXCH1, 0x00),
+	REG_SEQ0(TAC5X1X_PASITXCH2, 0x01),
+	REG_SEQ0(TAC5X1X_PASIRXCH1, 0x00),
+	REG_SEQ0(TAC5X1X_PASIRXCH2, 0x01),
+	/* misc writes */
+	REG_SEQ0(TAC5X1X_TP_DREG, 0xD),
+	REG_SEQ0(TAC5X1X_TP_AREG, 0x08),
+	REG_SEQ0(TAC5X1X_TP_DREG, 0x0),
+	REG_SEQ0(TAC5X1X_DYN_PUPD, 0xa0),
+	/* clear latch irrespctive of live status */
+	REG_SEQ0(TAC5X1X_INT, 0x11),
+};
+
 static s32 tac5x1x_init(struct tac5x1x_priv *tac5x1x)
 {
-	struct regmap *regmap = tac5x1x->regmap;
-
-	/* ADC Channels input coupling configuration */
-	regmap_write(regmap, TAC5X1X_ADCCH1C0, 0x04);
-	regmap_write(regmap, TAC5X1X_ADCCH2C0, 0x04);
-
-	/* Disable inputs and outputs */
-	regmap_write(regmap, TAC5X1X_CH_EN, 0x00);
-	regmap_write(regmap, TAC5X1X_PASITXCH1, 0x00);
-	regmap_write(regmap, TAC5X1X_PASITXCH2, 0x01);
-	regmap_write(regmap, TAC5X1X_PASIRXCH1, 0x00);
-	regmap_write(regmap, TAC5X1X_PASIRXCH2, 0x01);
-
-	/* clear latch irrespctive of live status */
-	regmap_write(regmap, TAC5X1X_INT, 0x11);
-
-	return 0;
+	return regmap_multi_reg_write(tac5x1x->regmap, tac5x1x_init_reg_seq,
+				      ARRAY_SIZE(tac5x1x_init_reg_seq));
 }
 
 static s32 tac5x1x_reset(struct tac5x1x_priv *tac5x1x)
@@ -1507,7 +1715,7 @@ static s32 tac5x1x_add_ip_diag_controls(struct snd_soc_component *component)
 	}
 
 	return ret;
-};
+}
 
 static s32 tac5x1x_add_widgets(struct snd_soc_component *component)
 {
@@ -1995,6 +2203,8 @@ static s32 tac5x1x_probe(struct device *dev, struct regmap *regmap,
 	tac5x1x->dev = dev;
 	tac5x1x->codec_type = type;
 	tac5x1x->regmap = regmap;
+	mutex_init(&tac5x1x->ch_lock);
+	INIT_DELAYED_WORK(&tac5x1x->powerup_work, post_powerup_work);
 	dev_set_drvdata(dev, tac5x1x);
 
 	ret = tac5x1x_reset(tac5x1x);
