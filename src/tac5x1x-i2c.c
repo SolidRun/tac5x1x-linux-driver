@@ -1349,9 +1349,9 @@ static s32 tac5x1x_hw_params(struct snd_pcm_substream *substream,
 		return -EINVAL;
 	}
 
-	snd_soc_component_update_bits(component, TAC5X1X_CLK0,
-				      TAC5X1X_PASI_SAMP_RATE_MASK,
-				      sample_rate << 2);
+	// snd_soc_component_update_bits(component, TAC5X1X_CLK0,
+	// 			      TAC5X1X_PASI_SAMP_RATE_MASK,
+	// 			      sample_rate << 2);
 	snd_soc_component_update_bits(component, TAC5X1X_PASI0,
 				      TAC5X1X_PASI_DATALEN_MASK, word_length);
 
