@@ -269,7 +269,7 @@ static const struct regmap_config tac5x1x_regmap = {
 		int val1, ret1, val2, ret2; \
 		ret1 = regmap_read(tac5x1x->regmap, TAC5X1X_PWR_CFG, &val1); \
 		ret2 = regmap_read(tac5x1x->regmap, TAC5X1X_CH_EN, &val2); \
-		dev_info(tac5x1x->dev, "%s v1=%x, v2=%x, errs=%d, %d", \
+		dev_dbg(tac5x1x->dev, "%s v1=%x, v2=%x, errs=%d, %d", \
 			 __func__, val1, val2, ret1, ret2); \
 	} while (0);
 
