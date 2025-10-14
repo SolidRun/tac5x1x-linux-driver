@@ -45,7 +45,7 @@ struct tac5x1x_irqinfo {
 	s32 irq;
 	bool irq_enable;
 	u32 *latch_regs;
-	u8 *latch_data;
+	u32 *latch_data;
 };
 
 struct tac5x1x_priv {
@@ -253,7 +253,7 @@ static const struct regmap_config tac5x1x_regmap = {
 	.max_register = 0xfe * 128,
 	.reg_bits = 8,
 	.val_bits = 8,
-	.cache_type = REGCACHE_MAPLE,
+	.cache_type = REGCACHE_RBTREE,
 	.ranges = tac5x1x_ranges,
 	.volatile_reg = tac5x1x_volatile_regs,
 	.precious_reg = tac5x1x_precious_regs,
@@ -464,6 +464,24 @@ static void process_one_interrupt(struct tac5x1x_priv *tac5x1x, s32 index,
 	}
 }
 
+int tac5x1x_read_latch_registers(struct tac5x1x_priv *tac5x1x)
+{
+	s32 ret, i, latch_count;
+
+	ret = 0;
+	latch_count = ARRAY_SIZE(intr_info_list);
+
+	for (i = 0; i < latch_count; i++) {
+		ret = regmap_read(tac5x1x->regmap,
+				  tac5x1x->irqinfo.latch_regs[i],
+				  &tac5x1x->irqinfo.latch_data[i]);
+		if (ret)
+			break;
+	}
+
+	return ret;
+}
+
 static irqreturn_t irq_thread_func(s32 irq, void *dev_id)
 {
 	u8 latch_set = 0;
@@ -473,9 +491,7 @@ static irqreturn_t irq_thread_func(s32 irq, void *dev_id)
 
 	latch_count = ARRAY_SIZE(intr_info_list);
 
-	ret = regmap_multi_reg_read(tac5x1x->regmap,
-				    tac5x1x->irqinfo.latch_regs,
-				    tac5x1x->irqinfo.latch_data, latch_count);
+	ret = tac5x1x_read_latch_registers(tac5x1x);
 	if (ret) {
 		dev_err(tac5x1x->dev,
 			"interrupt: latch register read failed");
@@ -508,7 +524,7 @@ static s32 tac5x1x_register_interrupt(struct tac5x1x_priv *tac5x1x)
 	struct device_node *np = tac5x1x->dev->of_node;
 	s32 ret, latch_count, i;
 	u32 *latch_regs;
-	u8 *latch_data;
+	u32 *latch_data;
 
 	latch_count = ARRAY_SIZE(intr_info_list);
 	tac5x1x->irqinfo.irq = of_irq_get(np, 0);
@@ -517,7 +533,7 @@ static s32 tac5x1x_register_interrupt(struct tac5x1x_priv *tac5x1x)
 
 	latch_regs = devm_kzalloc(tac5x1x->dev, latch_count * sizeof(u32),
 				  GFP_KERNEL);
-	latch_data = devm_kzalloc(tac5x1x->dev, latch_count * sizeof(u8),
+	latch_data = devm_kzalloc(tac5x1x->dev, latch_count * sizeof(u32),
 				  GFP_KERNEL);
 	if (!latch_data || !latch_regs)
 		return -ENOMEM;
@@ -2324,7 +2340,8 @@ static const struct i2c_device_id tac5x1x_id[] = {
 };
 MODULE_DEVICE_TABLE(i2c, tac5x1x_id);
 
-static int tac5x1x_i2c_probe(struct i2c_client *i2c)
+static int tac5x1x_i2c_probe(struct i2c_client *i2c,
+			     const struct i2c_device_id *id)
 {
 	int ret;
 	enum tac5x1x_type type;
@@ -2332,7 +2349,7 @@ static int tac5x1x_i2c_probe(struct i2c_client *i2c)
 	const struct regmap_config *config = &tac5x1x_regmap;
 
 	regmap = devm_regmap_init_i2c(i2c, config);
-	type = (uintptr_t)i2c_get_match_data(i2c);
+	type = (uintptr_t)id->driver_data;
 
 	ret = tac5x1x_probe(&i2c->dev, regmap, type);
 	if (ret)
@@ -2341,9 +2358,10 @@ static int tac5x1x_i2c_probe(struct i2c_client *i2c)
 	return ret;
 }
 
-static void tac5x1x_i2c_remove(struct i2c_client *client)
+static int tac5x1x_i2c_remove(struct i2c_client *client)
 {
 	tac5x1x_remove(&client->dev);
+	return 0;
 }
 
 static struct i2c_driver tac5x1x_i2c_driver = {
