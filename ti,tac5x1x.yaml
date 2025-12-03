@@ -136,6 +136,7 @@ properties:
     enum:
       - 0 # TAC5X1X_GPIO_DISABLE       - I/O buffers powered down and not used
       - 1 # TAC5X1X_GPIO_GPI          - General purpose input
+      - 2 # CCLK_SRC          - External Controller Clock (MCLK) Input
     default: 0
 
   '#sound-dai-cells':

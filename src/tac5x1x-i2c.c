@@ -1405,10 +1405,55 @@ static s32 tac5x1x_set_bias_level(struct snd_soc_component *component,
 	return ret;
 }
 
+static int tac5x1x_set_sysclk(struct snd_soc_dai *codec_dai, int clk_id, unsigned int freq, int dir)
+{
+	struct snd_soc_component *component = codec_dai->component;
+	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(component);
+	s32 clk_sel = TAC5X1X_INTF0_CCLK_SEL_NONE;
+	s32 clk_src = TAC5X1X_CLK2_SRC_PASI_BCLK;
+	int ret;
+
+	printk("tac5x1x_set_sysclk %d %u %d\n", clk_id, freq, dir);
+
+	if (dir == SND_SOC_CLOCK_IN) {
+		if (tac5x1x->gpio_setup->gpio_func[0] == TAC5X1X_GPIO_CCLK_IN) {
+			clk_sel = TAC5X1X_INTF0_CCLK_SEL_GPIO1;
+			clk_src = TAC5X1X_CLK2_SRC_PASI_CCLK;
+			dev_info(component->dev, "cclk from gpii1\n");
+		} else if (tac5x1x->gpio_setup->gpio_func[1] == TAC5X1X_GPIO_CCLK_IN) {
+			clk_sel = TAC5X1X_INTF0_CCLK_SEL_GPIO2;
+			clk_src = TAC5X1X_CLK2_SRC_PASI_CCLK;
+			dev_info(component->dev, "cclk from gpio2\n");
+		} else if (tac5x1x->gpio_setup->gpi1_func == TAC5X1X_GPI_CCLK_IN) {
+			clk_sel = TAC5X1X_INTF0_CCLK_SEL_GPI1;
+			clk_src = TAC5X1X_CLK2_SRC_PASI_CCLK;
+			dev_info(component->dev, "cclk from gpi1\n");
+		} else {
+			dev_info(component->dev, "recover cclk from bclk\n");
+		}
+	} else {
+		dev_err(component->dev, "sysclk output not implemented\n");
+		return -EINVAL;
+	}
+
+	/* select cclk input pin */
+	ret = snd_soc_component_update_bits(component, TAC5X1X_INTF0, TAC5X1X_INTF0_CCLK_SEL_MASK, clk_sel);
+	if (ret < 0)
+		return ret;
+
+	/* select pll clock source */
+	ret = snd_soc_component_update_bits(component, TAC5X1X_CLK2, TAC5X1X_CLK2_SRC_SEL_MASK, clk_src);
+	if (ret < 0)
+		return ret;
+
+	return 0;
+}
+
 static const struct snd_soc_dai_ops tac5x1x_ops = {
 	.hw_params = tac5x1x_hw_params,
 	.set_fmt = tac5x1x_set_dai_fmt,
 	.no_capture_mute = 1,
+	.set_sysclk = tac5x1x_set_sysclk,
 };
 
 static struct snd_soc_dai_driver tac5x1x_dai = {
@@ -1514,7 +1559,7 @@ static void tac5x1x_setup_gpios(struct snd_soc_component *component)
 	}
 
 	/* GPI1 */
-	if (tac5x1x->gpio_setup->gpi1_func)
+	if (tac5x1x->gpio_setup->gpi1_func != TAC5X1X_GPI_DISABLE)
 		snd_soc_component_update_bits(component, TAC5X1X_GPI1,
 					      TAC5X1X_GPI1_CFG_MASK,
 					      TAC5X1X_GPI1_CFG_MASK);
