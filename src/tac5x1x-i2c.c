@@ -1117,6 +1117,7 @@ static const struct snd_soc_dapm_route tad5x1x_dapm_routes[] = {
 	/* Left Output */
 	{"ASI_RX_CH1_EN", "Switch", "ASI IN1"},
 
+	{"OUT1x Source", "DAC Input", "ASI_RX_CH1_EN"},
 	{"OUT1x Source", "DAC + Analog Bypass Mix", "ASI_RX_CH1_EN"},
 	{"OUT1x Source", "DAC -> OUTxP, INxP -> OUTxM", "ASI_RX_CH1_EN"},
 	{"OUT1x Source", "INxM -> OUTxP, DAC -> OUTxM", "ASI_RX_CH1_EN"},
