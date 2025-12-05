@@ -1760,9 +1760,12 @@ static s32 tac5x1x_add_ip_diag_controls(struct snd_soc_component *component)
 		snd_soc_component_update_bits(component, TAC5X1X_DIAG_CFG6,
 					      0xff,
 					      tac5x1x->micbias_threshold[1]);
-		tac5x1x_register_interrupt(tac5x1x);
 		fallthrough;
 	case TAC5111:
+		ret = tac5x1x_register_interrupt(tac5x1x);
+		if (ret)
+			return ret;
+		fallthrough;
 	case TAC5112:
 	case TAC5211:
 	case TAC5212:
