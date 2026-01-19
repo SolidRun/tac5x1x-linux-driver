@@ -449,6 +449,49 @@ static int tac5x1x_adc_event(struct snd_soc_dapm_widget *w,
 	return ret;
 }
 
+static int tac5x1x_pdm_event(struct snd_soc_dapm_widget *w,
+			     struct snd_kcontrol *kcontrol, int event)
+{
+	u32 right = w->shift;
+	s32 ret = 0;
+	struct snd_soc_component *c = snd_soc_dapm_to_component(w->dapm);
+	struct tac5x1x_priv *tac5x1x = snd_soc_component_get_drvdata(c);
+
+	mutex_lock(&tac5x1x->ch_lock);
+	switch (event) {
+	case SND_SOC_DAPM_POST_PMU:
+		ret = tac5x1x_enable_channel_unlocked(c, true, right);
+		if (ret < 0) {
+			dev_err(c->dev,
+				"Failed to update enable ADC channels\n");
+			break;
+		}
+
+		ret = snd_soc_component_write(c, TAC5X1X_PWR_CFG, TAC5X1X_PWR_CFG_ADC_PDZ);
+		if (ret) {
+			dev_err(c->dev,
+				"Failed to power up ADC\n");
+			tac5x1x_disable_channel_unlocked(c, true, right);
+		}
+
+		print_regs();
+		schedule_delayed_work(&tac5x1x->powerup_work,
+				      msecs_to_jiffies(0));
+		break;
+
+	case SND_SOC_DAPM_PRE_PMD:
+		tac5x1x_disable_channel_unlocked(c, true, right);
+		if (IS_ADC_CH(tac5x1x->ch_enabled) == 0)
+			snd_soc_component_update_bits(c, TAC5X1X_PWR_CFG,
+							 TAC5X1X_PWR_CFG_ADC_PDZ, 0);
+		print_regs()
+		break;
+	}
+	mutex_unlock(&tac5x1x->ch_lock);
+
+	return ret;
+}
+
 static void process_one_interrupt(struct tac5x1x_priv *tac5x1x, s32 index,
 				  s32 value)
 {
@@ -1067,8 +1110,10 @@ static const struct snd_soc_dapm_widget tac5x1x_pdm_widgets[] = {
 	SND_SOC_DAPM_INPUT("DIN3"),
 	SND_SOC_DAPM_INPUT("DIN4"),
 
-	SND_SOC_DAPM_ADC("CH1_PDM_EN", "PDM CH1 Capture", TAC5X1X_CH_EN, 7, 0),
-	SND_SOC_DAPM_ADC("CH2_PDM_EN", "PDM CH2 Capture", TAC5X1X_CH_EN, 6, 0),
+	SND_SOC_DAPM_ADC_E("CH1_PDM_EN", "PDM CH1 Capture", SND_SOC_NOPM, 0, 0,
+			   tac5x1x_pdm_event, SND_SOC_DAPM_POST_PMU | SND_SOC_DAPM_PRE_PMD),
+	SND_SOC_DAPM_ADC_E("CH2_PDM_EN", "PDM CH2 Capture", SND_SOC_NOPM, 1, 0,
+			   tac5x1x_pdm_event, SND_SOC_DAPM_POST_PMU | SND_SOC_DAPM_PRE_PMD),
 	SND_SOC_DAPM_ADC("CH3_PDM_EN", "PDM CH3 Capture", TAC5X1X_CH_EN, 5, 0),
 	SND_SOC_DAPM_ADC("CH4_PDM_EN", "PDM CH4 Capture", TAC5X1X_CH_EN, 4, 0),
 
@@ -1098,8 +1143,6 @@ static const struct snd_soc_dapm_route taa5x1x_dapm_routes[] = {
 	/* ADC channel1 */
 	{"IN1 Source Mux", "Analog", "AIN1"},
 	{"IN2 Source Mux", "Analog", "IN1 Source Mux"},
-	{"CH1_ADC_EN", NULL, "IN2 Source Mux"},
-	{"ASI_TX_CH1_EN", "Capture Switch", "CH1_ADC_EN"},
 	{"ADC1 Config", "Differential", "ASI_TX_CH1_EN"},
 	{"ADC1 Config", "Single-ended", "ASI_TX_CH1_EN"},
 	{"ADC1 Config", "Single-ended mux INxP",
@@ -1190,7 +1233,7 @@ static const struct snd_soc_dapm_route tac5x1x_pdm_routes[] = {
 	{"CH2_PDM_EN", NULL, "ASI_TX_CH2_EN"},
 
 	{"AIF OUT", NULL, "CH1_PDM_EN"},
-	{"AIF OUT", NULL, "CH3_PDM_EN"},
+	{"AIF OUT", NULL, "CH2_PDM_EN"},
 
 	/* PDM channel3 & Channel4 */
 	{"ASI_TX_CH3_EN", "Capture Switch", "DIN3"},
@@ -1198,6 +1241,9 @@ static const struct snd_soc_dapm_route tac5x1x_pdm_routes[] = {
 
 	{"CH3_PDM_EN", NULL, "ASI_TX_CH3_EN"},
 	{"CH4_PDM_EN", NULL, "ASI_TX_CH4_EN"},
+
+	{"AIF OUT", NULL, "CH3_PDM_EN"},
+	{"AIF OUT", NULL, "CH4_PDM_EN"},
 };
 
 static const struct snd_soc_dapm_route tac_common_routes[] = {
